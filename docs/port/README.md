@@ -3229,7 +3229,11 @@ They only read the game's state, like the rest of it: nothing is written, no ran
   ability limit and item slots, the three plates and the item set, each of the eight slots with its item and the action
   chosen (change, details, remove, remove all), the item list with its tabs, an item's details, and the Z points page (the
   amount, what the next level needs, the digit). **The windows of the port** (F1, Dragon Net Battle): the speech takes the
-  texts they draw from `a11y_<code>.txt` (`retr` in `gs/ui_a11y.cpp`); the long explanations are left in English.
+  texts they draw from `a11y_<code>.txt` (`retr` in `gs/ui_a11y.cpp`, whole texts: the explanations too, as one line each in the file); a text with a number or a name put into it is said as drawn.
+  Not run in the real game.
+  **Shenron's wish screen** (mode 70, `shen_menu`, through `gPortShen`) says each wish of the list with its place and, in the
+  confirmation, the wish and yes, details or no. The dragon's lines are said with its voice (they wait for it, up to three
+  seconds), and the Character Reference's guide lines and voice samples are not said (its profiles are read by `char_ref`).
   Not run in the real game.
 
 **Not run.** This was written and checked without the game's build or a screen reader: the changed files pass a
