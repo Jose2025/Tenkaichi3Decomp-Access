@@ -697,3 +697,62 @@ abdb93342d70df6c	Androide afectuoso
 abdb94342d70e11f	Batalla galáctica
 # Saga 8, episode 4
 abdb91342d70dc06	Ayuda inesperada
+# Data Center: character list and password screens
+# Items
+fe386c25c1567ecf	Objetos
+# Password
+f6e1665c7022a1f8	Contraseña
+# Delete
+dc673e73b5c13aea	Borrar
+# Empty slot
+ede23f9bbb9f484e	Ranura vacía
+# Delete this character?
+3a5fb53ade23310e	¿Borrar este personaje?
+# Give up this character?
+57d8702a96c7e5f9	¿Renunciar a este personaje?
+# Overwrite this slot?
+562176e9ae1d27b3	¿Sobrescribir esta ranura?
+# New character: %s
+0bb76d16b1c0badc	Personaje nuevo: %s
+# Switch capitals and small letters
+b5c8fcee7bf219b9	Cambiar entre mayúsculas y minúsculas
+# OK
+091d3d07b5b3076f	Aceptar
+# Move left
+0f9bd72eb7af566d	Mover a la izquierda
+# Move right
+fb6b6593c14a94e6	Mover a la derecha
+# Capital letters
+ea982289f9e8e806	Mayúsculas
+# Small letters
+d801bcd21cdce0fd	Minúsculas
+# Typed. %d of 34. 
+28afaed74046f986	Escrito. %d de 34. 
+# Deleted. %d of 34. 
+702179cc95553337	Borrado. %d de 34. 
+# . Password: %s
+5f71bde92f06ac8c	. Contraseña: %s
+# Number sign
+ca1559d1cc5c6671	Almohadilla
+# Dollar
+b1f2e5190094b6df	Dólar
+# Percent
+6471dfb2f0b9deda	Porcentaje
+# Ampersand
+381c3f93a7c1a664	Ampersand
+# At sign
+17b4e755214d8f29	Arroba
+# Exclamation mark
+0579b8e630844bbb	Signo de exclamación
+# Question mark
+dee685a67cc64c0a	Signo de interrogación
+# Hyphen
+aa6f03c34c2654a1	Guion
+# Plus
+cce75a19b57e0095	Más
+# Asterisk
+021596d53b130701	Asterisco
+# Open parenthesis
+91b51cb51ed9f05d	Abrir paréntesis
+# Close parenthesis
+85c02a526d5fda57	Cerrar paréntesis
