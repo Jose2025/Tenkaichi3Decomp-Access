@@ -472,9 +472,13 @@ static void say_item(const char *label, int index, int count, int flags) {
    src/battle/view_b.c TextBox_AttachLine). The strings come after the table, so the table ends where the first
    one starts: an entry from there on is not read. Empty when it does not look like such a line. Returns the
    length. */
+extern const uint16_t *UiText_TranslateLine(const uint32_t *table, int line, const uint16_t *original); /* gs/ui_text_translate.c */
+extern const uint16_t *UiText_TranslateString(const uint16_t *original);
+
 static int text_line(char *out, int cap, uint32_t GAME_PTR file, int n) {
     uint32_t ofs;
     uint16_t GAME_PTR str;
+    const uint16_t *shown;
 
     out[0] = '\0';
     if (file == NULL || n < 0 || n >= 0x1000 || (uint32_t)n + 1 >= file[1] >> 2) {
@@ -488,7 +492,10 @@ static int text_line(char *out, int cap, uint32_t GAME_PTR file, int n) {
     if (str[0] != 0xFEFF) {
         return 0;
     }
-    return PortA11y_Utf8(out, cap, (const uint16_t *)str);
+    /* the line as the game draws it: in the language of the player's translation catalog (gs/ui_text_translate.c), when
+       it has the line; src/sys/dialog.c and src/battle/view_b.c ask the same way */
+    shown = UiText_TranslateLine((const uint32_t *)file, n, (const uint16_t *)str);
+    return PortA11y_Utf8(out, cap, shown != NULL ? shown : (const uint16_t *)str);
 }
 
 /* The memory card window: its text when it opens or changes, then the choice under the cursor. */
@@ -923,10 +930,27 @@ static const char *hist_level(int level) {
     return level >= 0 && level < HIST_LEVELS ? tr(kHistLevels[level]) : "";
 }
 
+/* The name of a saga (episode 0) or of one of its episodes: the line "Saga 3" or "Saga 3, episode 2" as a11y_<code>_own.txt
+   says it (the names are pictures in the game, not text: port/tools/a11y_names.py makes those lines from a list of names),
+   or NULL when the file has none (PortA11y_Tr gives the key itself back then). */
+static const char *story_name(int saga, int episode) {
+    static char key[48];
+    const char *name;
+
+    if (episode > 0) {
+        snprintf(key, sizeof(key), "Saga %d, episode %d", saga, episode);
+    } else {
+        snprintf(key, sizeof(key), "Saga %d", saga);
+    }
+    name = PortA11y_Tr(key);
+    return name != NULL && name != key && name[0] != '\0' ? name : NULL;
+}
+
 static void hist_select(void) {
     static int focus = -1, item = -1, told = 0;
     A11yHistSel GAME_PTR m = gHistSel;
     char text[256];
+    const char *nm;
     int cur, id, real, i, n;
 
     /* the object is freed, not cleared, when the screen leaves: trust it only in its own mode */
@@ -977,7 +1001,12 @@ static void hist_select(void) {
             say_item(tr("Watch the ending"), cur, real, follow());
             break;
         }
-        n = snprintf(text, sizeof(text), "Saga %d", id + 1);
+        nm = story_name(id + 1, 0);
+        if (nm != NULL) {
+            n = snprintf(text, sizeof(text), "%s", nm);
+        } else {
+            n = snprintf(text, sizeof(text), "Saga %d", id + 1);
+        }
         if (gSaveData != NULL && id >= 0 && id < HIST_SAGAS) {
             if (gSaveData->slot[id].flags & 2) { /* MSLOT_NEW */
                 n += snprintf(text + n, sizeof(text) - n, tr(", new"));
@@ -1024,6 +1053,7 @@ static void episode_list(void) {
     static int item = -1;
     A11yModeMenu GAME_PTR m = gModeMenu;
     char text[256];
+    const char *nm;
     int cur, id, saga, real, i, n;
 
     if (m == NULL || gProgress == NULL || gProgress->mode != MODE_EPISODES) {
@@ -1047,8 +1077,13 @@ static void episode_list(void) {
     for (real = 0, i = 0; i < m->itemCount && i < 16; i++) {
         real += m->items[i] != m->itemMax;
     }
-    n = snprintf(text, sizeof(text), tr("Episode %d"), id + 1);
     saga = gProgress != NULL ? ((int GAME_PTR)gProgress)[PROGRESS_SUB_MENU] : -1;
+    nm = saga >= 0 && saga < HIST_SAGAS ? story_name(saga + 1, id + 1) : NULL;
+    if (nm != NULL) {
+        n = snprintf(text, sizeof(text), "%s", nm); /* (its name) */
+    } else {
+        n = snprintf(text, sizeof(text), tr("Episode %d"), id + 1);
+    }
     if (gSaveData != NULL && saga >= 0 && saga < 9 && id >= 0 && id < 32) {
         if (gSaveData->slot[saga].val[2] & (1 << id)) {
             n += snprintf(text + n, sizeof(text) - n, trc("episode", ", new"));
@@ -3087,7 +3122,10 @@ static void btl_menu_item(char *out, int cap, A11yBtlMenu GAME_PTR m, int i) {
     if (file != NULL && n >= 0 && n < 0x1000) {
         ofs = file[n + 8] >> 2 << 2;
         if (ofs != 0 && ofs < 0x200000) {
-            PortA11y_Utf8(out, cap, (const uint16_t *)(uint16_t GAME_PTR)((uint8_t GAME_PTR)file + ofs));
+            const uint16_t *str = (const uint16_t *)(uint16_t GAME_PTR)((uint8_t GAME_PTR)file + ofs);
+            const uint16_t *shown = UiText_TranslateString(str); /* (as Font_Print does: col_c.c) */
+
+            PortA11y_Utf8(out, cap, shown != NULL ? shown : str);
         }
     }
     if (out[0] == '\0') {
@@ -3117,6 +3155,9 @@ typedef struct {
     A11yTextList list[2];      /* 0x20 */
 } A11ySkillWork;
 LAYOUT_ASSERT(offsetof(A11ySkillWork, text) == 0x18 && offsetof(A11ySkillWork, list) == 0x20, "BtlTextWork");
+
+static int sBlank; /* blanks counted since the speaker is on (defined with the voices, below) */
+#define SKILL_FIRST_WAIT 12 /* blanks between the list's name and its first entry */
 
 /* 1: the menu shown is the skill list's page with its menu active (said by skill_list, not by shown_text). */
 static int skill_page_shown(void) {
@@ -3175,7 +3216,7 @@ static const uint16_t GAME_PTR skill_next(const uint16_t GAME_PTR p) {
    entry, left and right the next page and the entry the cursor was on there. */
 static void skill_list(A11yBtlMenu GAME_PTR m) {
     static A11yBtlMenu GAME_PTR lastMenu;
-    static int lastPage = -1, lastCursor = -1;
+    static int lastPage = -1, lastCursor = -1, openBlank;
     A11ySkillWork GAME_PTR w = (A11ySkillWork GAME_PTR)gBtlMenu;
     const uint16_t GAME_PTR p = w->text;
     int side = w->side < 0 || w->side > 1 ? 0 : w->side;
@@ -3187,7 +3228,11 @@ static void skill_list(A11yBtlMenu GAME_PTR m) {
     if (m != lastMenu) {
         lastMenu = m;
         lastPage = lastCursor = -1;
+        openBlank = sBlank;
         heading(tr("Skill list"));
+    }
+    if (sBlank - openBlank < SKILL_FIRST_WAIT) {
+        return; /* (the entry under the cursor is said a moment after the name, not in the same blank) */
     }
     if (p == NULL || page < 0 || page > 9) {
         return;
@@ -3458,6 +3503,441 @@ static void msg_window(void) {
     }
 }
 
+/* include/menu/menu_n.h: UbRank (src/menu/menu_n_c.c), the ranking ladder of mode 26: 100 places, five plates at a time
+   (`top` is the place on the first one, the cursor row is cursor[0]) with the character who holds each place (the
+   player's own place shows the player's fighter). The names are the screen's text (section 14, line = character). */
+typedef struct {
+    char unk0[0x18];
+    int foe;          /* 0x18: index into the foe table */
+} A11yRankRule;
+LAYOUT_ASSERT(sizeof(A11yRankRule) == 0x1C, "NRankRule");
+typedef struct {
+    int chara;        /* 0x00 */
+    char unk4[0x2C - 4];
+} A11yRankFoe;
+LAYOUT_ASSERT(sizeof(A11yRankFoe) == 0x2C, "NFoe");
+typedef struct {
+    char unk0[0x1C];
+    uint32_t GAME_PTR text;        /* 0x1C: section 14 */
+    char unk20[4];
+    A11yRankRule GAME_PTR rule;    /* 0x24: one per place, the player's left out */
+    char unk28[4];
+    A11yRankFoe GAME_PTR foe;      /* 0x2C */
+    char unk30[0x4F0 - 0x30];
+    int flags;                     /* 0x4F0: UBRANK_ */
+    int row;                       /* 0x4F4: cursor[0] */
+    char unk4F8[0x538 - 0x4F8];
+    int state;                     /* 0x538: UBRANK_ST_ */
+    char unk53C[0x564 - 0x53C];
+    int top;                       /* 0x564 */
+} A11yUbRank;
+LAYOUT_ASSERT(offsetof(A11yUbRank, text) == 0x1C && offsetof(A11yUbRank, rule) == 0x24 &&
+                   offsetof(A11yUbRank, foe) == 0x2C, "UbRank");
+LAYOUT_ASSERT(offsetof(A11yUbRank, flags) == 0x4F0 && offsetof(A11yUbRank, state) == 0x538 &&
+                   offsetof(A11yUbRank, top) == 0x564, "UbRank");
+extern A11yUbRank GAME_PTR gUbRank; /* NULL outside the screen */
+#define MODE_UB_RANK 26
+#define UBRANK_STARTED 4
+#define UBRANK_CHOSEN_OR_LEAVING 3
+#define UBRANK_ST_LIST 0
+#define UBRANK_ROWS 5
+#define UBRANK_PLACES 100
+#define NPROG_CHARA (0x45C / 4)    /* gProgress, in ints: the player's fighter */
+#define SAVE_UB_RANK 0x77C         /* gSaveData: the player's place, 0 = first */
+
+/* The ranking while a place is being chosen (its own reader says it; the panels after it are read as text). */
+static A11yUbRank GAME_PTR ub_rank_list(void) {
+    A11yUbRank GAME_PTR r = gUbRank;
+
+    if (r == NULL || gProgress == NULL || gProgress->mode != MODE_UB_RANK || !(r->flags & UBRANK_STARTED) ||
+        (r->flags & UBRANK_CHOSEN_OR_LEAVING) || r->state != UBRANK_ST_LIST) {
+        return NULL;
+    }
+    return r;
+}
+
+/* The place under the cursor and who holds it, one at a time as the cursor moves or the list scrolls. */
+static void ub_rank(void) {
+    static int place = -1;
+    A11yUbRank GAME_PTR r = ub_rank_list();
+    char text[256], name[128];
+    int mine, now, chara, rule;
+
+    if (r == NULL) {
+        place = -1;
+        return;
+    }
+    if (r->row < 0 || r->row >= UBRANK_ROWS || r->top < 0 || r->top >= UBRANK_PLACES || gSaveData == NULL) {
+        return;
+    }
+    now = r->top + r->row;
+    if (now == place || r->rule == NULL || r->foe == NULL) {
+        return;
+    }
+    mine = *(int GAME_PTR)((uint8_t GAME_PTR)gSaveData + SAVE_UB_RANK);
+    if (now == mine) {
+        chara = ((int GAME_PTR)gProgress)[NPROG_CHARA];
+    } else {
+        rule = now > mine ? now - 1 : now;
+        if (rule < 0 || r->rule[rule].foe < 0 || r->rule[rule].foe > 0x400) {
+            return;
+        }
+        chara = r->foe[r->rule[rule].foe].chara;
+    }
+    if (text_line(name, sizeof(name), r->text, chara) <= 0) {
+        snprintf(name, sizeof(name), tr("Character %d"), chara);
+    }
+    snprintf(text, sizeof(text), now == mine ? tr("Place %d, your place: %s") : tr("Place %d: %s"), now + 1, name);
+    place = now;
+    PortA11y_Say(text, follow());
+}
+
+/* include/menu/menu_x.h: EvoTop, the top menu of Evolution Z (mode 48, src/menu/menu_w_c.c): three plates, whose names
+   are pictures. Its object is a local of EvoTop_Run, so the game (inside #ifdef PORT, there) keeps its address in
+   gPortEvoTop while the screen runs. */
+typedef struct {
+    char unk0[0xB8];
+    int cursor;     /* 0xB8: plate 0..2 */
+    int voiceLine;  /* 0xBC */
+    int result;     /* 0xC0 */
+    int timer;      /* 0xC4 */
+    int flags;      /* 0xC8: EVOTOP_ */
+} A11yEvoTop;
+LAYOUT_ASSERT(offsetof(A11yEvoTop, cursor) == 0xB8 && offsetof(A11yEvoTop, flags) == 0xC8, "EvoTop");
+extern A11yEvoTop GAME_PTR gPortEvoTop; /* NULL outside the screen */
+#define EVOTOP_CHOSEN 1
+#define EVOTOP_LEAVING 2
+#define EVOTOP_STARTED 4
+#define EVOTOP_PLATES 3
+static const char *const kEvoTopItems[EVOTOP_PLATES] = {"Character Customize", "Item Shop", "Evolution Z Explanation"};
+
+static void evo_top(void) {
+    static int open, plate = -1;
+    A11yEvoTop GAME_PTR e = gPortEvoTop;
+
+    if (e == NULL || (e->flags & (EVOTOP_CHOSEN | EVOTOP_LEAVING)) || !(e->flags & EVOTOP_STARTED)) {
+        if (e == NULL) {
+            open = 0;
+        }
+        plate = -1;
+        return;
+    }
+    if (e->cursor < 0 || e->cursor >= EVOTOP_PLATES) {
+        return;
+    }
+    if (!open) {
+        open = 1; /* (the mode's name was said when the screen changed) */
+    }
+    if (e->cursor != plate) {
+        plate = e->cursor;
+        say_item(tr(kEvoTopItems[plate]), plate, EVOTOP_PLATES, follow());
+    }
+}
+
+/* include/menu/menu_z.h: DcMenu, the top menu of the Data Center (mode 53, src/menu/menu_z_c.c): three plates, whose
+   names are pictures. Like EvoTop its object is a local of DcMenu_Run, whose address the game keeps in gPortDcMenu
+   (inside #ifdef PORT) while the screen runs. */
+typedef struct {
+    char unk0[0xC8];
+    int cursor;     /* 0xC8: plate: 0 password, 1 character list, 2 replay */
+    int result;     /* 0xCC */
+    int voiceLine;  /* 0xD0 */
+    int unkD4;
+    int visits;     /* 0xD8 */
+    int flags;      /* 0xDC: DCMENU_ */
+} A11yDcMenu;
+LAYOUT_ASSERT(offsetof(A11yDcMenu, cursor) == 0xC8 && offsetof(A11yDcMenu, flags) == 0xDC, "DcMenu");
+extern A11yDcMenu GAME_PTR gPortDcMenu; /* NULL outside the screen */
+#define DCMENU_CHOSEN 1
+#define DCMENU_LEAVING 2
+#define DCMENU_STARTED 4
+#define DCMENU_PLATES 3
+static const char *const kDcMenuItems[DCMENU_PLATES] = {"Password Input Screen", "Fighter Catalog", "Replay"};
+
+static void dc_menu(void) {
+    static int plate = -1;
+    A11yDcMenu GAME_PTR d = gPortDcMenu;
+
+    if (d == NULL || (d->flags & (DCMENU_CHOSEN | DCMENU_LEAVING)) || !(d->flags & DCMENU_STARTED)) {
+        plate = -1;
+        return;
+    }
+    if (d->cursor >= 0 && d->cursor < DCMENU_PLATES && d->cursor != plate) {
+        plate = d->cursor;
+        say_item(tr(kDcMenuItems[plate]), plate, DCMENU_PLATES, follow());
+    }
+}
+
+/* include/menu/menu_z.h: DcList (src/menu/menu_y_b.c), the saved custom characters of the Data Center (mode 55): the
+   list, the menu of the chosen one, its item page and the question about deleting it. The object is a local of
+   DcList_Run; the game keeps its address in gPortDcList (inside #ifdef PORT). */
+typedef struct {
+    unsigned short item[8]; /* 1-based item ids, 0 = empty */
+    int unk10;
+    unsigned short level, unk16;
+    int chara;              /* -1 = empty slot */
+} A11yDcRec;                /* ZSaveRec */
+typedef struct {
+    char unk0[0xC8C];
+    uint32_t GAME_PTR nameText; /* 0xC8C */
+    uint32_t GAME_PTR formText; /* 0xC90 */
+    uint32_t GAME_PTR itemText; /* 0xC94 */
+    char unkC98[0xCA4 - 0xC98];
+    int state;                  /* 0xCA4: DCLIST_ST_ */
+    int menuCursor;             /* 0xCA8: 0 items, 1 password, 2 delete */
+    int itemCursor;             /* 0xCAC */
+    int top;                    /* 0xCB0 */
+    int row;                    /* 0xCB4 */
+    int extra;                  /* 0xCB8 */
+    A11yDcRec rec[14];          /* 0xCBC */
+    char unkE44[0xE84 - 0xE44];
+    int flags;                  /* 0xE84 */
+} A11yDcList;
+LAYOUT_ASSERT(sizeof(A11yDcRec) == 0x1C && offsetof(A11yDcList, state) == 0xCA4 && offsetof(A11yDcList, top) == 0xCB0 &&
+               offsetof(A11yDcList, rec) == 0xCBC && offsetof(A11yDcList, flags) == 0xE84, "DcList");
+extern A11yDcList GAME_PTR gPortDcList; /* NULL outside the screen */
+#define DCL_ST_LIST 0
+#define DCL_ST_MENU 1
+#define DCL_ST_ITEMS 2
+#define DCL_ST_ITEM_HELP 3
+#define DCL_ST_PASSWORD 4
+#define DCL_ST_DIALOG 5
+#define DCL_STARTED 4
+#define DC_SLOTS 14
+static const char *const kDcListMenu[3] = {"Items", "Password", "Delete"};
+
+static void dc_slot_name(char *out, int cap, uint32_t GAME_PTR nameText, uint32_t GAME_PTR formText, int chara) {
+    if (chara < 0) {
+        snprintf(out, cap, "%s", tr("Empty slot"));
+    } else {
+        chara_name(out, cap, nameText, formText, chara);
+    }
+}
+
+static void dc_list(void) {
+    static int open, state, key;
+    A11yDcList GAME_PTR d = gPortDcList;
+    char text[A11Y_TEXT], name[256];
+    int now, item;
+
+    if (d == NULL) {
+        open = 0;
+        return;
+    }
+    if (!(d->flags & DCL_STARTED)) {
+        return;
+    }
+    if (!open) {
+        heading(tr("Fighter Catalog"));
+        open = 1;
+        state = key = -1;
+    }
+    switch (d->state) {
+    case DCL_ST_LIST:
+        if (d->top < 0 || d->row < 0 || d->top + d->row >= DC_SLOTS) {
+            break;
+        }
+        now = d->top + d->row;
+        if (state == DCL_ST_LIST && key == now) {
+            break;
+        }
+        dc_slot_name(name, sizeof(name), d->nameText, d->formText, d->rec[now].chara);
+        snprintf(text, sizeof(text), "%s", name);
+        add_position(text, sizeof(text), now, DC_SLOTS);
+        PortA11y_Say(text, follow());
+        key = now;
+        break;
+    case DCL_ST_MENU:
+        if (d->menuCursor < 0 || d->menuCursor > 2 || (state == DCL_ST_MENU && key == d->menuCursor)) {
+            break;
+        }
+        snprintf(text, sizeof(text), "%s", tr(kDcListMenu[d->menuCursor]));
+        add_position(text, sizeof(text), d->menuCursor, 3);
+        PortA11y_Say(text, follow());
+        key = d->menuCursor;
+        break;
+    case DCL_ST_ITEMS:
+        if (d->itemCursor < 0 || d->itemCursor > 7 || d->top + d->row < 0 || d->top + d->row >= DC_SLOTS ||
+            (state == DCL_ST_ITEMS && key == d->itemCursor)) {
+            break;
+        }
+        item = d->rec[d->top + d->row].item[d->itemCursor];
+        if (item <= 0 || item > SAVE_ITEMS || text_line(name, sizeof(name), d->itemText, item - 1) == 0) {
+            snprintf(name, sizeof(name), "%s", tr("Empty slot"));
+        }
+        snprintf(text, sizeof(text), "%s", name);
+        add_position(text, sizeof(text), d->itemCursor, 7);
+        PortA11y_Say(text, follow());
+        key = d->itemCursor;
+        break;
+    case DCL_ST_ITEM_HELP:
+        if (state != DCL_ST_ITEM_HELP && d->top + d->row >= 0 && d->top + d->row < DC_SLOTS && d->itemCursor >= 0 &&
+            d->itemCursor < 8) {
+            item = d->rec[d->top + d->row].item[d->itemCursor];
+            item_help(item - 1);
+        }
+        break;
+    case DCL_ST_DIALOG:
+        if (state != DCL_ST_DIALOG) {
+            PortA11y_Say(tr("Delete this character?"), A11Y_INTERRUPT);
+        }
+        break;
+    default:
+        break;
+    }
+    state = d->state; /* (a level that opens says its cursor: "state == X && key == cursor" is false the first time) */
+}
+
+/* include/menu/menu_z.h: DcPass (src/menu/menu_z_d.c), the password screen (mode 54): the on-screen keyboard, the
+   text typed, then the new character and the slot to keep it in. A local of DcPass_Run, so gPortDcPass. */
+typedef struct {
+    char unk0[0x85C];
+    uint32_t GAME_PTR nameText; /* 0x85C */
+    uint32_t GAME_PTR formText; /* 0x860 */
+    char unk864[4];
+    char text[0x23];            /* 0x868: the 34 cells, ' ' = empty */
+    char pass[0x25];            /* 0x88B */
+    int cursor;                 /* 0x8B0 */
+    char unk8B4[0x8CC - 0x8B4];
+    int movie;                  /* 0x8CC */
+    unsigned state;             /* 0x8D0 */
+    int page, row, col;         /* 0x8D4 */
+    int top;                    /* 0x8E0: first slot shown */
+    int slotCursor;             /* 0x8E4: row, 0..2 */
+    char unk8E8[0x8EC - 0x8E8];
+    int chara[14];              /* 0x8EC */
+    int newChara;               /* 0x924 */
+    char unk928[0x964 - 0x928];
+    int flags;                  /* 0x964 */
+} A11yDcPass;
+LAYOUT_ASSERT(offsetof(A11yDcPass, nameText) == 0x85C && offsetof(A11yDcPass, text) == 0x868 &&
+               offsetof(A11yDcPass, cursor) == 0x8B0 && offsetof(A11yDcPass, state) == 0x8D0 &&
+               offsetof(A11yDcPass, page) == 0x8D4 && offsetof(A11yDcPass, top) == 0x8E0 && offsetof(A11yDcPass, chara) == 0x8EC &&
+               offsetof(A11yDcPass, flags) == 0x964, "DcPass");
+extern A11yDcPass GAME_PTR gPortDcPass;  /* NULL outside the screen */
+extern char gDcPassKeys[2][5][14];       /* src/menu/menu_z_d.c */
+#define DCP_STARTED 4
+
+/* What the keyboard's codes 0..6 are (DCKEY_ / DCPASS_KEY_) and the symbols' names. */
+static const char *const kDcPassCodes[7] = {"Exit", "Switch capitals and small letters", "OK", "Delete", "0",
+                                             "Move left", "Move right"};
+static const char *dc_symbol(char c) {
+    switch (c) {
+    case '#': return "Number sign";
+    case '$': return "Dollar";
+    case '%': return "Percent";
+    case '&': return "Ampersand";
+    case '@': return "At sign";
+    case '!': return "Exclamation mark";
+    case '?': return "Question mark";
+    case '-': return "Hyphen";
+    case '+': return "Plus";
+    case '*': return "Asterisk";
+    case '(': return "Open parenthesis";
+    case ')': return "Close parenthesis";
+    }
+    return NULL;
+}
+
+static void dc_pass(void) {
+    static int open, state, lastPos, lastLen, lastSlot;
+    A11yDcPass GAME_PTR p = gPortDcPass;
+    char text[A11Y_TEXT], name[256];
+    int pos, len, code, k;
+    const char *sym;
+
+    if (p == NULL) {
+        open = 0;
+        return;
+    }
+    if (!(p->flags & DCP_STARTED) || p->movie == 1) {
+        return;
+    }
+    if (!open) {
+        heading(tr("Password Input Screen"));
+        open = 1;
+        state = lastPos = lastLen = lastSlot = -1;
+    }
+    switch (p->state) {
+    case 0: /* typing */
+        if (p->page < 0 || p->page > 1 || p->row < 0 || p->row > 4 || p->col < 0 || p->col > 13) {
+            break;
+        }
+        for (len = 0; len < 0x24 && p->pass[len] != '\0'; len++) {
+        }
+        code = (unsigned char)gDcPassKeys[p->page][p->row][p->col];
+        pos = p->page * 100000 + code;
+        text[0] = '\0';
+        if (state == 0 && lastLen >= 0 && len != lastLen) {
+            snprintf(text, sizeof(text), len > lastLen ? tr("Typed. %d of 34. ") : tr("Deleted. %d of 34. "), len);
+            lastPos = -1; /* (the key is said again after it) */
+        }
+        if (state != 0 || pos != lastPos) {
+            k = (int)strlen(text);
+            if (state != 0 || (lastPos >= 0 && lastPos / 100000 != p->page)) {
+                snprintf(text + k, sizeof(text) - k, "%s. ", p->page == 0 ? tr("Capital letters") : tr("Small letters"));
+                k = (int)strlen(text);
+            }
+            if (code < 7 && code != 4) {
+                snprintf(text + k, sizeof(text) - k, "%s", tr(kDcPassCodes[code]));
+                if (code == 2 && len > 0) {
+                    k = (int)strlen(text);
+                    snprintf(text + k, sizeof(text) - k, tr(". Password: %s"), p->pass);
+                }
+            } else if (code == 4) {
+                snprintf(text + k, sizeof(text) - k, "0");
+            } else if ((sym = dc_symbol((char)code)) != NULL) {
+                snprintf(text + k, sizeof(text) - k, "%s", tr(sym));
+            } else {
+                snprintf(text + k, sizeof(text) - k, "%c", (char)code);
+            }
+            PortA11y_Say(text, follow());
+            lastPos = pos;
+        } else if (text[0] != '\0') {
+            PortA11y_Say(text, follow());
+        }
+        lastLen = len;
+        break;
+    case 2: /* the new character */
+        if (state != 2 && p->newChara >= 0) {
+            chara_name(name, sizeof(name), p->nameText, p->formText, p->newChara);
+            snprintf(text, sizeof(text), tr("New character: %s"), name);
+            PortA11y_Say(text, A11Y_INTERRUPT);
+        }
+        break;
+    case 3: /* the slot to keep it in */
+        k = p->top + p->slotCursor;
+        if (p->top < 0 || p->slotCursor < 0 || k > 13) {
+            break;
+        }
+        if (state != 3 || lastSlot != k) {
+            dc_slot_name(name, sizeof(name), p->nameText, p->formText, p->chara[k]);
+            snprintf(text, sizeof(text), "%s", name);
+            add_position(text, sizeof(text), k, DC_SLOTS);
+            PortA11y_Say(text, follow());
+            lastSlot = k;
+        }
+        break;
+    case 4:
+        if (state != 4) {
+            PortA11y_Say(tr("Give up this character?"), A11Y_INTERRUPT);
+        }
+        break;
+    case 5:
+        if (state != 5) {
+            PortA11y_Say(tr("Overwrite this slot?"), A11Y_INTERRUPT);
+        }
+        break;
+    default:
+        break;
+    }
+    if (state != (int)p->state) {
+        lastPos = lastSlot = -1;
+        lastLen = -1;
+    }
+    state = (int)p->state;
+}
+
 /* Screens with no reader of their own, by mode (docs/systems/menu_overlay.md): the main menu's name for the first
    screen of a mode (item), or a short description. "Not read yet" where a choice is made that is not read. */
 #define MODE_TEAM_PICK 15 /* a team (UbTeamSel, not read yet) or one fighter (SoloSel, solo_select) */
@@ -3568,10 +4048,15 @@ static int own_screen(void) {
     if (gSoloSel != NULL || gEntrySel != NULL || gUbMenu != NULL || gMisSel != NULL || gTourMenu != NULL ||
         gDiscFusion != NULL || gTrain != NULL || gSurvSel != NULL || gSimTop != NULL ||
         gBracket != NULL || gTeamSel != NULL || gReplayMenu != NULL ||
-        gCharRef != NULL || gShop != NULL) {
+        gCharRef != NULL || gShop != NULL || gPortEvoTop != NULL || gPortDcMenu != NULL || gPortDcList != NULL || gPortDcPass != NULL || ub_rank_list() != NULL) {
         return 1;
     }
     m = gProgress->mode;
+    /* the episode list is read by episode_list; once an episode is opened (its description, which the narrator reads
+       out: the story's prologue) what it draws is read as text */
+    if (m == MODE_EPISODES && gModeMenu != NULL && (gModeMenu->focus != 0 || gModeMenu->step != 0)) {
+        return 0;
+    }
     return m == MODE_TITLE || m == MODE_MAIN_MENU || m == MODE_DUEL_MENU || m == MODE_DUEL_CHARSEL ||
            m == MODE_TRAIN_CHARSEL || m == MODE_OPTION || m == MODE_HIST_SEL || m == MODE_EPISODES || m == MODE_PORT_SCREEN;
 }
@@ -4085,12 +4570,49 @@ static void fight_radar(void) {
 }
 
 /* Once per blank (plat_stub.c: Port_VBlank). */
+/* include/battle/hud_e.h: HudPrompt (gHudPrompt), the button prompt of each side: the game asks for one button
+   (HudPrompt_SetButton) when it wants a press, e.g. the one that gets a fighter out of the way of a technique
+   thrown at it. btnState[side] is 0 / -1 while off; kind[side] is the button's icon (0..11), 12 the animated
+   picture of a mash, 13 none. */
+typedef struct {
+    char unk0[0x18];
+    int btnState[2]; /* 0x18 */
+    char unk20[0xC0 - 0x20];
+    int kind[2]; /* 0xC0 */
+} A11yPrompt;
+LAYOUT_ASSERT(offsetof(A11yPrompt, btnState) == 0x18 && offsetof(A11yPrompt, kind) == 0xC0, "HudPrompt");
+extern A11yPrompt GAME_PTR gHudPrompt;
+static int sPromptCue = 1; /* bt3_settings.txt a11y_prompt */
+
+/* Two quick high tones, in the middle, when a button prompt appears on the followed side (a11y_radar_side), the
+   moment the game asks for the press: the same tone as the radar's, so it follows a11y_radar_volume. */
+static void fight_prompt(void) {
+    static int was;
+    A11yPrompt GAME_PTR h = gHudPrompt;
+    int k, on;
+
+    if (!sPromptCue || h == NULL || !in_battle()) {
+        was = 0;
+        return;
+    }
+    k = h->kind[sRadarSide];
+    on = h->btnState[sRadarSide] > 0 && k >= 0 && k <= 11;
+    if (on && !was) {
+        PortA11y_Ping(0.0f, 1.0f, 1500.0f, 0);
+        PortA11y_Ping(0.0f, 1.0f, 1900.0f, 0);
+        PortA11y_Note("button prompt");
+    }
+    was = on;
+}
+
 void PortA11y_GameTick(void) {
     int v;
 
     if (!PortA11y_Begin() || gPortResim) {
         return;
     }
+    sAfterHeading = 0; /* (a screen's name holds back only the first item of the same blank: one said later, after the
+                          cursor moved, cuts whatever is still being read) */
     if (!sOn) {
         sOn = 1;
         v = Port_Setting("a11y_menu_voices", 50);
@@ -4100,6 +4622,7 @@ void PortA11y_GameTick(void) {
         sAlerts = Port_Setting("a11y_alerts", 3) & 3;
         sSubtitles = Port_Setting("a11y_subtitles", 1) != 0;
         sRadar = Port_Setting("a11y_radar", 0) != 0;
+        sPromptCue = Port_Setting("a11y_prompt", 1) != 0;
         sRadarSide = Port_Setting("a11y_radar_side", 1) == 2;
         sRadarFlip = Port_Setting("a11y_radar_flip", 0);
     }
@@ -4127,6 +4650,11 @@ void PortA11y_GameTick(void) {
     bracket();
     team_select();
     ub_team_select();
+    ub_rank();
+    evo_top();
+    dc_menu();
+    dc_list();
+    dc_pass();
     replay_menu();
     char_ref();
     shop();
@@ -4138,4 +4666,5 @@ void PortA11y_GameTick(void) {
     fight_cues();
     fight_alerts();
     fight_radar();
+    fight_prompt();
 }
