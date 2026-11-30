@@ -10,6 +10,7 @@
  * The game's structures are declared here only as far as they are read, at their offsets (the whole ones are in
  * include/; the port's files do not include the game's headers).
  */
+#include <math.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -1691,7 +1692,7 @@ static struct { int step, pos, row, image, entrant; } sPick;
 
 /* One step of a one-fighter select: the character under the cursor, then its form, item set and costume, with the
    place in the list; in the tournament, before it, the entrant being chosen when that changes. */
-static void fighter_pick(const A11yPick *p, int entrant, int entrants) {
+static void fighter_pick(const A11yPick *p, int entrant, int entrants, int team) {
     A11ySelEntry GAME_PTR e = p->entry;
     A11yChrCell GAME_PTR cell;
     char text[A11Y_TEXT], what[A11Y_TEXT];
@@ -1743,8 +1744,8 @@ static void fighter_pick(const A11yPick *p, int entrant, int entrants) {
     }
     add_position(what, sizeof(what), pos, count);
     if (entrant != sPick.entrant && entrants > 1) {
-        snprintf(text, sizeof(text), tr("Entrant %d of %d: %s"), entrant + 1, entrants,
-                 what);
+        snprintf(text, sizeof(text), team ? tr("Fighter %d of %d: %s") : tr("Entrant %d of %d: %s"), entrant + 1,
+                 entrants, what);
     } else {
         snprintf(text, sizeof(text), "%s", what);
     }
@@ -1789,7 +1790,7 @@ static void solo_select(void) {
     p.rows = s->rows;
     p.customCount = s->customCount;
     p.colorCount = s->colorCount;
-    fighter_pick(&p, 0, 1);
+    fighter_pick(&p, 0, 1, 0);
 }
 
 /* The tournament's entrants (mode 34), one after the other. Quiet once it leaves. */
@@ -1822,7 +1823,125 @@ static void entry_select(void) {
     p.rows = s->rows;
     p.customCount = s->customCount;
     p.colorCount = s->colorCount;
-    fighter_pick(&p, cur, entrants);
+    fighter_pick(&p, cur, entrants, 0);
+}
+
+/* include/menu/menu_m.h: UbTeamSel (src/menu/menu_m_b.c), the team select of the Ultimate Battle's modes (mode 15
+   with a team size of 2 or more): one side, up to five fighters, each chosen like in the one-fighter selects (grid,
+   form, item set, costume), then the "done" plate. A member (UbMember) has the same first 0x1C bytes as the
+   one-fighter selects' entry, and its character at 0x1C. Only what is read is declared, at its offsets. */
+typedef struct {
+    char unk0[0x14];
+    uint32_t GAME_PTR nameText;    /* 0x14: section 28 */
+    uint32_t GAME_PTR formText;    /* 0x18: section 29 */
+    char unk1C[0x1EC - 0x1C];
+    int flags;                     /* 0x1EC: UBSEL_ */
+    char unk1F0[0x200 - 0x1F0];
+    A11ySelEntry member[5];        /* 0x200: state.team */
+    char unk2F0[0x32C - 0x2F0];
+    int cur;                       /* 0x32C: state.cur, the member being chosen; 5 on the "done" plate */
+    int cost;                      /* 0x330: the DP of the team */
+    int memberCount;               /* 0x334 */
+    int image;                     /* 0x338: state.chara, the character whose name is shown */
+    int step;                      /* 0x33C: state.step, UBTEAM_STEP_ (0..5 as PICK_STEP_, 6 the team's plate) */
+    char unk340[0x378 - 0x340];
+    int gridCount;                 /* 0x378 */
+    A11yChrCell GAME_PTR grid;     /* 0x37C */
+    char unk380[0x1AB8 - 0x380];
+    int rows;                      /* 0x1AB8 */
+    int customCount;               /* 0x1ABC: plateCount */
+    int colorCount;                /* 0x1AC0 */
+    int teamMax;                   /* 0x1AC4: the fighters the team may have */
+    int dpLevel;                   /* 0x1AC8 */
+    int dpMax;                     /* 0x1ACC: 10, 15 or 20 */
+} A11yUbTeamSel;
+LAYOUT_ASSERT(offsetof(A11yUbTeamSel, member) == 0x200 && offsetof(A11yUbTeamSel, cur) == 0x32C, "UbTeamSel");
+LAYOUT_ASSERT(offsetof(A11yUbTeamSel, step) == 0x33C && offsetof(A11yUbTeamSel, gridCount) == 0x378, "UbTeamSel");
+LAYOUT_ASSERT(offsetof(A11yUbTeamSel, grid) == 0x37C && offsetof(A11yUbTeamSel, rows) == 0x1AB8, "UbTeamSel");
+LAYOUT_ASSERT(offsetof(A11yUbTeamSel, teamMax) == 0x1AC4 && offsetof(A11yUbTeamSel, dpMax) == 0x1ACC, "UbTeamSel");
+extern A11yUbTeamSel GAME_PTR gUbTeamSel; /* NULL outside the screen */
+#define UBSEL_STARTED 2
+#define UBSEL_LEAVING 0x10
+#define UBSEL_DP 0x20        /* the team has a DP limit */
+#define UBTEAM_STEP_TEAM 6
+#define UBTEAM_CUR_MENU 5
+#define UBTEAM_MEMBERS 5
+
+/* The team chosen so far, once for each change of it: the names, and the DP when there is a limit. */
+static void ub_team_list(A11yUbTeamSel GAME_PTR s) {
+    static int said = -1;
+    char text[A11Y_TEXT], name[96], list[A11Y_TEXT];
+    size_t len = 0;
+    int i, n = 0, chara, key;
+
+    key = (s->memberCount << 16) ^ (s->cost << 4) ^ (s->step == UBTEAM_STEP_TEAM);
+    if (key == said) {
+        return;
+    }
+    said = key;
+    list[0] = '\0';
+    for (i = 0; i < UBTEAM_MEMBERS && i < s->memberCount; i++) {
+        chara = ((int GAME_PTR)&s->member[i])[7]; /* UbMember.chara, 0x1C */
+        if (chara < 0 || chara >= MCHR_RANDOM) {
+            continue;
+        }
+        cached_name(name, sizeof(name), chara);
+        len += (size_t)snprintf(list + len, sizeof(list) - len, "%s%s", n > 0 ? ", " : "", name);
+        if (len >= sizeof(list)) {
+            len = sizeof(list) - 1;
+        }
+        n++;
+    }
+    if (n == 0) {
+        snprintf(text, sizeof(text), "%s", tr("No fighters chosen yet"));
+    } else {
+        len = (size_t)snprintf(text, sizeof(text), tr("Team: %s"), list);
+        if ((s->flags & UBSEL_DP) && len < sizeof(text)) {
+            snprintf(text + len, sizeof(text) - len, tr(", DP %d of %d"), s->cost, s->dpMax);
+        }
+    }
+    PortA11y_Say(text, follow());
+}
+
+/* The Ultimate Battle's team select, member by member as the one-fighter selects are read; on the "done" plate, the
+   team. Quiet once it leaves. */
+static void ub_team_select(void) {
+    static int open;
+    A11yUbTeamSel GAME_PTR s = gUbTeamSel;
+    A11yPick p;
+    int cur;
+
+    if (s == NULL || !(s->flags & UBSEL_STARTED)) {
+        open = 0;
+        return;
+    }
+    if (s->flags & UBSEL_LEAVING) {
+        return;
+    }
+    if (!open) {
+        pick_open("Choose your team");
+        open = 1;
+        name_cache_fill(s->nameText, s->formText);
+    }
+    cur = s->cur;
+    if (cur == UBTEAM_CUR_MENU || s->step == UBTEAM_STEP_TEAM) {
+        ub_team_list(s);
+        return;
+    }
+    if (cur < 0 || cur >= UBTEAM_MEMBERS) {
+        return;
+    }
+    p.nameText = s->nameText;
+    p.formText = s->formText;
+    p.entry = &s->member[cur];
+    p.grid = s->grid;
+    p.gridCount = s->gridCount;
+    p.image = s->image;
+    p.step = s->step;
+    p.rows = s->rows;
+    p.customCount = s->customCount;
+    p.colorCount = s->colorCount;
+    fighter_pick(&p, cur, s->teamMax, 1);
 }
 
 /* include/menu/menu_e.h and menu_f.h: TeamSel (src/menu/menu_e_b.c), the team select of the versus modes. Each side
@@ -2976,6 +3095,175 @@ static void btl_menu_item(char *out, int cap, A11yBtlMenu GAME_PTR m, int i) {
     }
 }
 
+/* include/battle/btl_seq.h: BtlTextWork, the skill list's state behind gBtlMenu (the same block as BtlMenuWork), and
+   its script (src/battle/btl_seq.c): a UTF-16 text of lines (ended by 10 or 13), each with two characters at the start
+   whose second is a mask digit, perhaps "&ddd" after them, then a tag: '$n' a page's title (page n), '*abc' an entry
+   (its three icon digits, then its name), '%0' and '%1' the detail lines of an entry, '#' its note, '@' the end. */
+typedef struct {
+    int pages;       /* 0x00 */
+    int count[10];   /* 0x04: entries on each page */
+    int page;        /* 0x2C */
+    int scroll[10];  /* 0x30 */
+    int cursor[10];  /* 0x58: the entry under the cursor on each page */
+} A11yTextList;
+LAYOUT_ASSERT(sizeof(A11yTextList) == 0x80, "BtlTextList");
+typedef struct {
+    char unk0[0xC];
+    int side;                  /* 0x0C: which list is shown */
+    int mask;                  /* 0x10: bit number tested against a line's mask digit */
+    char unk14[4];
+    uint16_t GAME_PTR text;    /* 0x18: the script of the owner's fighter */
+    char unk1C[4];
+    A11yTextList list[2];      /* 0x20 */
+} A11ySkillWork;
+LAYOUT_ASSERT(offsetof(A11ySkillWork, text) == 0x18 && offsetof(A11ySkillWork, list) == 0x20, "BtlTextWork");
+
+/* 1: the menu shown is the skill list's page with its menu active (said by skill_list, not by shown_text). */
+static int skill_page_shown(void) {
+    A11yBtlMenu GAME_PTR m = btl_menu_shown();
+
+    return m != NULL && m->items[0].type == BTL_MENU_ITEM_SKILLS && m->state == BTL_MENU_STATE_ACTIVE;
+}
+
+/* The mask digit of a line, as BtlText_CheckLineMask reads it: 1 when the line is shown for this list. */
+static int skill_line_shown(const uint16_t GAME_PTR p, int bit) {
+    int mask;
+
+    switch (p[1]) {
+    case 'F': mask = 0xF; break;
+    case '1': mask = 1; break;
+    case '2': mask = 2; break;
+    case '4': mask = 4; break;
+    case '8': mask = 8; break;
+    case 'E': mask = 0xE; break;
+    case 'D': mask = 0xD; break;
+    case 'B': mask = 0xB; break;
+    case '7': mask = 7; break;
+    default: mask = 0; break;
+    }
+    return bit >= 0 && bit < 32 && ((mask >> bit) & 1);
+}
+
+/* One line of the script from `s` to its end, as UTF-8 into out (the font's own marks, in the private use area, left
+   out); 0 when there is nothing to say. */
+static int skill_text(char *out, int cap, const uint16_t GAME_PTR s) {
+    uint16_t buf[512];
+    int i, n = 0;
+
+    for (i = 0; s[i] != 0 && s[i] != '\n' && s[i] != '\r' && n < 511; i++) {
+        if (s[i] < 0xE000 || s[i] >= 0xF900) {
+            buf[n++] = s[i];
+        }
+    }
+    buf[n] = 0;
+    out[0] = '\0';
+    return PortA11y_Utf8(out, cap, buf);
+}
+
+static const uint16_t GAME_PTR skill_next(const uint16_t GAME_PTR p) {
+    while (*p != 0) {
+        if (*p == '\n' || *p == '\r') {
+            return p + 1;
+        }
+        p++;
+    }
+    return p;
+}
+
+/* The skill list, as the cursor moves: when it opens, its name; for a page, its number and title; for an entry, its
+   name and place in the page, then the detail lines and the note the game draws under it. Up and down say the next
+   entry, left and right the next page and the entry the cursor was on there. */
+static void skill_list(A11yBtlMenu GAME_PTR m) {
+    static A11yBtlMenu GAME_PTR lastMenu;
+    static int lastPage = -1, lastCursor = -1;
+    A11ySkillWork GAME_PTR w = (A11ySkillWork GAME_PTR)gBtlMenu;
+    const uint16_t GAME_PTR p = w->text;
+    int side = w->side < 0 || w->side > 1 ? 0 : w->side;
+    A11yTextList GAME_PTR l = &w->list[side];
+    int page = l->page, cursor, pg = -1, entry = 0, details = 0, count, go = 1;
+    char text[A11Y_TEXT], title[160], name[256], line[256];
+    size_t len;
+
+    if (m != lastMenu) {
+        lastMenu = m;
+        lastPage = lastCursor = -1;
+        heading(tr("Skill list"));
+    }
+    if (p == NULL || page < 0 || page > 9) {
+        return;
+    }
+    cursor = l->cursor[page];
+    if (page == lastPage && cursor == lastCursor) {
+        return;
+    }
+    title[0] = name[0] = '\0';
+    text[0] = '\0';
+    len = 0;
+    for (p++; go && *p != 0;) {
+        if (!skill_line_shown(p, w->mask)) {
+            p = skill_next(p);
+            continue;
+        }
+        p += 2;
+        if (p[0] == '&') {
+            p += 4;
+        }
+        switch (p[0]) {
+        case '$':
+            pg = p[1] - '0';
+            entry = -1;
+            if (pg == page) {
+                skill_text(title, sizeof(title), p + 2);
+            }
+            break;
+        case '*':
+            entry++;
+            if (pg == page && entry == cursor) {
+                skill_text(name, sizeof(name), p + 4);
+            }
+            break;
+        case '%':
+            if (pg == page && entry == cursor && (p[1] == '0' || p[1] == '1') &&
+                skill_text(line, sizeof(line), p + 2) > 0 && len + strlen(line) + 3 < sizeof(text)) {
+                len += (size_t)snprintf(text + len, sizeof(text) - len, "%s%s", len > 0 ? ". " : "", line);
+                details++;
+            }
+            break;
+        case '#':
+            if (pg == page && entry == cursor && skill_text(line, sizeof(line), p + 1) > 0 &&
+                len + strlen(line) + 3 < sizeof(text)) {
+                len += (size_t)snprintf(text + len, sizeof(text) - len, "%s%s", len > 0 ? ". " : "", line);
+                details++;
+            }
+            break;
+        case '@':
+            go = 0;
+            break;
+        }
+        p = skill_next(p);
+    }
+    count = l->count[page];
+    if (name[0] == '\0') {
+        snprintf(name, sizeof(name), trc("menu", "Item %d"), cursor + 1);
+    }
+    add_position(name, sizeof(name), cursor, count);
+    {
+        char out[A11Y_TEXT];
+        size_t n = 0;
+
+        if (page != lastPage && l->pages > 1) {
+            n += (size_t)snprintf(out + n, sizeof(out) - n, tr("Page %d of %d, %s. "), page + 1, l->pages, title);
+        }
+        n += (size_t)snprintf(out + n, sizeof(out) - n, "%s", name);
+        if (details > 0 && n < sizeof(out)) {
+            snprintf(out + n, sizeof(out) - n, ". %s", text);
+        }
+        PortA11y_Say(out, follow());
+    }
+    lastPage = page;
+    lastCursor = cursor;
+}
+
 /* The pause menu and the menu after a fight: its name when it opens, then the item under the cursor, one at a time
    (the engine draws the whole list at once, which the text reader would say as one message). */
 static void btl_menu(void) {
@@ -2991,6 +3279,9 @@ static void btl_menu(void) {
         return;
     }
     if (btl_menu_page(m)) {
+        if (skill_page_shown()) {
+            skill_list(m);
+        }
         said = m; /* (back from it, the item is said again) */
         return;
     }
@@ -3097,6 +3388,7 @@ static int sBlank;               /* blanks counted since then */
 static int sVoiceBlank = -1000;  /* the blank the last voice with a shown line started in */
 static int sMenuVoices = 100;    /* bt3_settings.txt a11y_menu_voices, percent */
 static int sFightVoices = 100;   /* bt3_settings.txt a11y_fight_voices, percent (default: a11y_menu_voices) */
+static int sSubtitles = 1;        /* bt3_settings.txt a11y_subtitles: 1 says the lines a voice also says (the guides', the story's) */
 
 /* gs/snd_adx.c, ADXT_StartAfs: the game started a stream (path: its file). */
 void PortA11y_StreamStart(const char *path) {
@@ -3159,7 +3451,7 @@ static void msg_window(void) {
     if (shown[0] != 0xFEFF) {
         return;
     }
-    if (subtitle(first)) {
+    if (subtitle(first) && !sSubtitles) {
         PortA11y_Note("message window: a voice says it");
     } else if (PortA11y_Utf8(text, sizeof(text), (const uint16_t *)shown) > 0) {
         PortA11y_Say(text, 0);
@@ -3181,7 +3473,6 @@ static const struct {
     {10, -1, "Save"},
     {13, 1, NULL},
     {14, -1, "Choose a mission"},
-    {MODE_TEAM_PICK, -1, "Choose your fighters, not read yet"},
     {16, -1, "Mission result"},
     {17, -1, "Survival"},
     {19, -1, "Survival result"},
@@ -3220,9 +3511,6 @@ static int mode_text(char *out, int cap, int mode) {
     size_t i;
     int n;
 
-    if (mode == MODE_TEAM_PICK && gProgress != NULL && ((int GAME_PTR)gProgress)[TEAM_SIZE] < 2) {
-        return 0;
-    }
     for (i = 0; i < sizeof(kModeNames) / sizeof(kModeNames[0]); i++) {
         if (kModeNames[i].mode != mode) {
             continue;
@@ -3365,8 +3653,8 @@ static void shown_text(void) {
     uint32_t skip = w != NULL ? (uint32_t)(uintptr_t)w->str : 0;
     uint16_t buf[1025];
     char text[A11Y_TEXT], line[A11Y_TEXT], note[A11Y_TEXT + 32];
-    int idx[TEXT_SLOTS], n = 0, own = own_screen(), quiet = !own && btl_menu_shown() == NULL && fighting(), i, j, k,
-        len, letters;
+    int idx[TEXT_SLOTS], n = 0, own = own_screen() || skill_page_shown(), quiet = !own && btl_menu_shown() == NULL && fighting(), i, j, k,
+        len, letters, spoken = 0;
     A11yShown *e;
     const uint16_t *s;
     size_t used;
@@ -3385,8 +3673,11 @@ static void shown_text(void) {
         }
         e->done = 1;
         if (subtitle(e->first)) {
-            PortA11y_Note("text: a voice says it");
-            continue;
+            if (!sSubtitles) {
+                PortA11y_Note("text: a voice says it");
+                continue;
+            }
+            spoken = 1; /* (a subtitle is said even in a fight: a story scene's lines) */
         }
         for (j = n++; j > 0 && sShown[idx[j - 1]].order > e->order; j--) {
             idx[j] = idx[j - 1];
@@ -3411,7 +3702,7 @@ static void shown_text(void) {
             used += snprintf(text + used, sizeof(text) - used, "%s%s", used > 0 && strchr(".!?:", text[used - 1]) == NULL ? ". " : used > 0 ? " " : "", line);
         }
     }
-    if (text[0] != '\0' && quiet) {
+    if (text[0] != '\0' && quiet && !spoken) {
         snprintf(note, sizeof(note), "in a fight, not said: %s", text);
         PortA11y_Note(note);
     } else if (text[0] != '\0') {
@@ -3568,6 +3859,231 @@ static void fight_cues(void) {
     }
 }
 
+/* ---- the fight's health alerts ---- */
+
+static int sAlerts = 3; /* bt3_settings.txt a11y_alerts: bit 0 player 1, bit 1 player 2 */
+
+#define ALERT_LEVELS 3
+#define ALERT_RECOVER 5 /* percent above a level that it takes to be told again, after the health has gone up */
+static const int kAlertPercent[ALERT_LEVELS] = {50, 25, 10};
+
+/* Health said by itself when it falls to half, a quarter and a tenth of the bar's full (as the HUD counts it), once
+   for each level; if it goes up again past a level (a recovery, a senzu bean) it is told again on the next fall. The
+   last level cuts what is being said, the others wait for it. A fighter that comes in (the next of a team, a new
+   fight) starts from where its health is, silently. Nothing while the gauges are hidden or a menu is over the
+   fight; the knock-out itself is the game's own voice's to tell. */
+static void fight_alerts(void) {
+    static int level[2], who[2];
+    char text[96], note[96];
+    int side, now, hp, hpMax, percent, l;
+
+    if (sAlerts == 0 || !fighting() || btl_menu_shown() != NULL) {
+        return;
+    }
+    for (side = 0; side < 2; side++) {
+        if (BtlChar_FindBySide(side) == NULL || (hpMax = BtlCharApi_GetHpMax(side)) <= 0) {
+            continue;
+        }
+        hp = BtlCharApi_GetHp(side);
+        percent = (int)((int64_t)hp * 100 / hpMax);
+        l = 0;
+        while (l < ALERT_LEVELS && percent <= kAlertPercent[l]) {
+            l++;
+        }
+        now = (BtlCharApi_GetActiveMember(side) << 16) | (BtlCharApi_GetChara(side) + 1);
+        if (now != who[side]) {
+            who[side] = now;
+            level[side] = l; /* (a new fighter: from where its health is) */
+            continue;
+        }
+        while (level[side] > 0 && percent > kAlertPercent[level[side] - 1] + ALERT_RECOVER) {
+            level[side]--;
+        }
+        if (l > level[side]) {
+            level[side] = l;
+            if (hp <= 0 || !(sAlerts & (1 << side))) {
+                continue;
+            }
+            snprintf(text, sizeof(text), tr("Player %d: health at %d percent"), side + 1, kAlertPercent[l - 1]);
+            snprintf(note, sizeof(note), "alert: player %d health %d percent (level %d)", side + 1, percent, l);
+            PortA11y_Note(note);
+            PortA11y_Say(text, l == ALERT_LEVELS ? A11Y_INTERRUPT : 0);
+        }
+    }
+}
+
+/* ---- the rival: where it is, on request and as a tone ---- */
+
+extern int PortA11y_FoeAsked(void);   /* gs/a11y.c */
+extern int PortA11y_RadarPressed(void);
+extern void PortA11y_Ping(float pan, float closeness, float freq, int behind);
+
+/* include/battle/btl_cam.h: BtlCam, only the views' matrices and which of them is chosen. The camera's matrix is
+   world to view, m[row][col] with the translation in row 3 (include/sys/math3d.h), so a direction in the world is
+   turned into the view's by the columns: x (the view's right, as assumed) is column 0 and the depth (ahead) column 2.
+   That the view's x points right and its z ahead is how these matrices are usually made; it was not checked in a
+   run, and bt3_settings.txt a11y_radar_flip swaps them if the reader says left for right or ahead for behind. */
+typedef struct {
+    float world2view[4][4];        /* 0x000 */
+    char unk40[0x280 - 0x40];
+    int split;                     /* 0x280: 1 = the half-screen layout */
+    char unk284[0x290 - 0x284];
+} A11yCamView;
+LAYOUT_ASSERT(sizeof(A11yCamView) == 0x290 && offsetof(A11yCamView, split) == 0x280, "BtlCamView");
+typedef struct {
+    char unk0[0x720];
+    A11yCamView views[2];          /* 0x720: one per side */
+    A11yCamView GAME_PTR cur;      /* 0xC40: the view BtlCam_SelectView chose */
+} A11yCam;
+LAYOUT_ASSERT(offsetof(A11yCam, views) == 0x720 && offsetof(A11yCam, cur) == 0xC40, "BtlCam");
+extern A11yCam GAME_PTR gBtlCam; /* NULL outside a battle */
+
+#define FOE_POSE 0x10 /* the fighter's pose block (include/battle/btl_char_move.h): pos x, y, z (metres) first */
+#define FOE_LEVEL_M 3 /* metres of height difference that are told */
+#define RADAR_NEAR 8  /* blanks between two tones when the rival is at hand, and */
+#define RADAR_FAR 60  /* when it is far away */
+#define RADAR_RANGE 80.0f /* metres at which the tone is at its softest */
+#define RADAR_PITCH 440.0f /* Hz at the same height; an octave up for 40 metres above, an octave down for 40 below */
+
+static int sRadar;      /* bt3_settings.txt a11y_radar, and the radar's key */
+static int sRadarSide;  /* 0: the radar follows player 1, 1: player 2 */
+static int sRadarFlip;  /* bt3_settings.txt a11y_radar_flip: 1 swaps left and right, 2 ahead and behind */
+
+typedef struct {
+    float dist;    /* metres between the two fighters' positions */
+    float lateral; /* metres to the right of the view's axis (negative: left) */
+    float forward; /* metres ahead along it (negative: behind) */
+    float up;      /* metres above (negative: below); the game's y points down */
+} A11yFoe;
+
+/* The view the side is seen through: the half of a split screen, else the one the camera has chosen. */
+static A11yCamView GAME_PTR foe_view(int side) {
+    A11yCam GAME_PTR cam = gBtlCam;
+
+    if (cam == NULL) {
+        return NULL;
+    }
+    if (cam->views[0].split || cam->cur == NULL) {
+        return &cam->views[side];
+    }
+    return cam->cur;
+}
+
+/* Where the fighter of side ^ 1 is, seen from the fighter of `side`. 0 when either one is not there. Only reads. */
+static int foe_where(int side, A11yFoe *out) {
+    void GAME_PTR me = BtlChar_FindBySide(side);
+    void GAME_PTR foe = BtlChar_FindBySide(side ^ 1);
+    A11yCamView GAME_PTR v;
+    float GAME_PTR a;
+    float GAME_PTR b;
+    float dx, dy, dz;
+
+    if (me == NULL || foe == NULL) {
+        return 0;
+    }
+    a = (float GAME_PTR)((uint8_t GAME_PTR)me + FOE_POSE);
+    b = (float GAME_PTR)((uint8_t GAME_PTR)foe + FOE_POSE);
+    dx = b[0] - a[0];
+    dy = b[1] - a[1];
+    dz = b[2] - a[2];
+    out->dist = sqrtf(dx * dx + dy * dy + dz * dz);
+    out->up = -dy;
+    out->lateral = out->forward = 0.0f;
+    if ((v = foe_view(side)) != NULL) {
+        out->lateral = dx * v->world2view[0][0] + dy * v->world2view[1][0] + dz * v->world2view[2][0];
+        out->forward = dx * v->world2view[0][2] + dy * v->world2view[1][2] + dz * v->world2view[2][2];
+    }
+    if (sRadarFlip & 1) {
+        out->lateral = -out->lateral;
+    }
+    if (sRadarFlip & 2) {
+        out->forward = -out->forward;
+    }
+    return out->dist == out->dist && out->dist < 1.0e6f; /* (not a number, or not a place: nothing) */
+}
+
+/* The eight directions, by the angle from straight ahead, clockwise, in steps of 45 degrees. */
+static const char *const kBearing[8] = {"ahead",
+                                        "ahead and to the right",
+                                        "to the right",
+                                        "behind and to the right",
+                                        "behind",
+                                        "behind and to the left",
+                                        "to the left",
+                                        "ahead and to the left"};
+
+static int foe_sector(const A11yFoe *f) {
+    float deg = atan2f(f->lateral, f->forward) * (180.0f / 3.14159265f);
+
+    if (deg < 0.0f) {
+        deg += 360.0f;
+    }
+    return (int)((deg + 22.5f) / 45.0f) % 8;
+}
+
+/* "Player 2: 34 meters, ahead and to the right, 12 meters above", from the view of the player asked for. */
+static void say_foe(int side) {
+    A11yFoe f;
+    char text[256], note[160];
+    size_t n;
+    int up;
+
+    if (!fighting() || btl_menu_shown() != NULL || !foe_where(side, &f)) {
+        PortA11y_Note("rival asked for outside a fight");
+        return;
+    }
+    up = (int)(f.up >= 0.0f ? f.up + 0.5f : f.up - 0.5f);
+    n = (size_t)snprintf(text, sizeof(text), tr("Player %d: %d meters, %s"), (side ^ 1) + 1, (int)(f.dist + 0.5f),
+                         tr(kBearing[foe_sector(&f)]));
+    if (up >= FOE_LEVEL_M && n < sizeof(text)) {
+        snprintf(text + n, sizeof(text) - n, tr(", %d meters above"), up);
+    } else if (up <= -FOE_LEVEL_M && n < sizeof(text)) {
+        snprintf(text + n, sizeof(text) - n, tr(", %d meters below"), -up);
+    } else if (n < sizeof(text)) {
+        snprintf(text + n, sizeof(text) - n, "%s", tr(", at the same height"));
+    }
+    snprintf(note, sizeof(note), "foe: from player %d: dist %.1f lateral %.1f forward %.1f up %.1f", side + 1, f.dist,
+             f.lateral, f.forward, f.up);
+    PortA11y_Note(note);
+    PortA11y_Say(text, A11Y_INTERRUPT);
+}
+
+/* The rival's place on request (its key), and the radar: a short tone every few blanks, the closer the rival the
+   quicker and louder. It sounds on the side the rival is on (pan), higher the higher the rival is and with a buzzing
+   edge when it is behind. Nothing while the gauges are hidden or a menu is over the fight. */
+static void fight_radar(void) {
+    static int wait;
+    A11yFoe f;
+    float closeness, pitch, up;
+    int ask = PortA11y_FoeAsked(), interval;
+
+    if (PortA11y_RadarPressed()) {
+        sRadar = !sRadar;
+        wait = 0;
+        PortA11y_Say(sRadar ? tr("Radar on") : tr("Radar off"), A11Y_INTERRUPT);
+    }
+    if (ask > 0) {
+        say_foe(ask - 1);
+    }
+    if (!sRadar || !fighting() || btl_menu_shown() != NULL) {
+        wait = 0;
+        return;
+    }
+    if (--wait > 0) {
+        return;
+    }
+    if (!foe_where(sRadarSide, &f)) {
+        wait = 15;
+        return;
+    }
+    closeness = 1.0f - (f.dist >= RADAR_RANGE ? 1.0f : f.dist / RADAR_RANGE);
+    up = f.up < -40.0f ? -40.0f : f.up > 40.0f ? 40.0f : f.up;
+    pitch = RADAR_PITCH * powf(2.0f, up / 40.0f);
+    PortA11y_Ping(sinf(atan2f(f.lateral, f.forward)), closeness, pitch, f.forward < 0.0f);
+    interval = RADAR_NEAR + (int)((RADAR_FAR - RADAR_NEAR) * (1.0f - closeness));
+    wait = interval;
+}
+
 /* Once per blank (plat_stub.c: Port_VBlank). */
 void PortA11y_GameTick(void) {
     int v;
@@ -3581,6 +4097,11 @@ void PortA11y_GameTick(void) {
         sMenuVoices = v < 0 ? 0 : v > 100 ? 100 : v;
         v = Port_Setting("a11y_fight_voices", sMenuVoices);
         sFightVoices = v < 0 ? 0 : v > 100 ? 100 : v;
+        sAlerts = Port_Setting("a11y_alerts", 3) & 3;
+        sSubtitles = Port_Setting("a11y_subtitles", 1) != 0;
+        sRadar = Port_Setting("a11y_radar", 0) != 0;
+        sRadarSide = Port_Setting("a11y_radar_side", 1) == 2;
+        sRadarFlip = Port_Setting("a11y_radar_flip", 0);
     }
     sBlank++;
     battle_watch();
@@ -3605,6 +4126,7 @@ void PortA11y_GameTick(void) {
     sim_top();
     bracket();
     team_select();
+    ub_team_select();
     replay_menu();
     char_ref();
     shop();
@@ -3614,4 +4136,6 @@ void PortA11y_GameTick(void) {
     shown_text();
     fight_gauges();
     fight_cues();
+    fight_alerts();
+    fight_radar();
 }
