@@ -756,3 +756,525 @@ cce75a19b57e0095	Más
 91b51cb51ed9f05d	Abrir paréntesis
 # Close parenthesis
 85c02a526d5fda57	Cerrar paréntesis
+# Windows of the port (F1 settings, Dragon Net Battle): the texts they draw
+#   nothing arrived from the other player
+32bc735a383e89e9	  no llegó nada del otro jugador
+#   the other player's game is behind
+e845288e24cd488d	  el juego del otro jugador va atrasado
+#  (auto)
+9541b5b2f83f703d	 (automático)
+#  (relay)
+c57e8e6b06151e61	 (retransmisión)
+#  pressed
+08c0dd7aa3dc0877	 presionado
+# (The release has no notes.)
+befd8f11ea314676	(Esta versión no tiene notas.)
+# (this controller has none)
+620d7dc99fdce2bc	(este mando no tiene)
+# 0 frames
+c77196d0f7943457	0 cuadros
+# 1 frame
+cfa7c22be79f5df1	1 cuadro
+# 2 frames
+35c3ea2109651fe5	2 cuadros
+# 3 frames
+ddcc632380911c6c	3 cuadros
+# 4 frames
+48c330df14bdf29b	4 cuadros
+# 5 frames
+3afe45423ee0862a	5 cuadros
+# 6 frames
+8778b23233b2ba19	6 cuadros
+# 1 line/s: Enter to send
+1d601c3d0ab16709	1 línea por segundo: Enter para enviar
+# 120 pictures a second
+8f5f1c3aa5478556	120 imágenes por segundo
+# 240 pictures a second
+155c1b964fbaf551	240 imágenes por segundo
+# 60 pictures a second
+dd4f536f4cf16a17	60 imágenes por segundo
+# 180 seconds
+940e9d7a158254a1	180 segundos
+# 240 seconds
+30225879671cde10	240 segundos
+# 60 seconds
+eb5f62d08f422b8e	60 segundos
+# 90 seconds
+bad6b3045457fa79	90 segundos
+# 2D filtering
+e7ed429ead2e598d	Filtrado 2D
+# 4:3 (original)
+ebf5afcacc338b92	4:3 (original)
+# A / Cross
+c0667f99734eb971	A / Equis
+# B / Circle
+cabcf2d14c40ef14	B / Círculo
+# X / Square
+2e35f67018106c49	X / Cuadrado
+# Y / Triangle
+3aaa109bb5e9a537	Y / Triángulo
+# A stage's background sound (wind, water) and its own effects.
+494d87ec8501ce08	El sonido de fondo de un escenario (viento, agua) y sus propios efectos.
+# Action
+a442044b586ec8bf	Acción
+# Aspect ratio
+2d9478bfee840fe6	Relación de aspecto
+# At the edges, long health bars
+1954c21b29bc73df	En los bordes, barras de salud largas
+# At the screen's edges
+d55e1d083d6fabcd	En los bordes de la pantalla
+# Audio
+08e6bd98452e6bb9	Audio
+# Automatic (from the connection)
+d29f3610b5cfbb08	Automático (según la conexión)
+# Back
+c16e00a7a8b2fde2	Atrás
+# Back / Select
+fcccea84b34adf09	Atrás / Select
+# Back to the lobby
+55aaaa5ce2e5ab58	Volver a la sala
+# Battle
+842625237cdf6677	Batalla
+# Battle font
+a259b981f4ca9920	Fuente de batalla
+# Black
+5e3cb80d43a34044	Negro
+# Bombardment fix
+475d09bc9f4721b5	Corrección de bombardeo
+# Border
+9370dc6afa716b57	Borde
+# Change view
+86e168fdea38f4e2	Cambiar vista
+# Chat (Tab)
+1e5bb9c1d10f54b1	Chat (Tab)
+# Chat size
+c6b0e1bcc71c7380	Tamaño del chat
+# Cheats
+ab03f0f3851e7fad	Trucos
+# Check for updates
+e6a8976fdb8243a6	Buscar actualizaciones
+# Checking your game data...
+bc9735b2ba762584	Comprobando los datos de tu juego...
+# Checking your game data... Connecting begins when it is done.
+4a09e8917d6f3145	Comprobando los datos de tu juego... La conexión empieza al terminar.
+# Checking your game data... The search begins when it is done.
+2701546d701d8bae	Comprobando los datos de tu juego... La búsqueda empieza al terminar.
+# Choose what your screen can show. F9 switches it off and on.
+2e6c0108e8d0cb35	Elige lo que tu pantalla puede mostrar. F9 lo activa y desactiva.
+# Chosen by the desktop
+4a3cf07e3c7caa7f	Elegido por el escritorio
+# Clashes: Square counts as a direction
+34c8f02e1cc90a09	Choques: Cuadrado cuenta como dirección
+# Click to copy
+7a1d3718f1c32f69	Clic para copiar
+# Close the lobby
+94db1fcb802b5260	Cerrar la sala
+# Compact
+7c87dc5c593f3de6	Compacto
+# Controls
+83cd32b685ccc9b7	Controles
+# Copied
+f4de3bfbfaca12e5	Copiado
+# Copy Code
+76293c58814dd2e9	Copiar código
+# D-pad down
+8a580d442a3221a1	Cruceta abajo
+# D-pad left
+5f85fb8aba9b553c	Cruceta izquierda
+# D-pad right
+956ec51e27d1cc69	Cruceta derecha
+# D-pad up
+397e326391128634	Cruceta arriba
+# DP battle (10 DP)
+31bdcf64469fe23f	Batalla DP (10 DP)
+# DP battle (15 DP)
+2a296538907b68f0	Batalla DP (15 DP)
+# DP battle (20 DP)
+9ee91499f0acf514	Batalla DP (20 DP)
+# Default: the first of the list.
+11c074475099109f	Predeterminado: el primero de la lista.
+# Depth tint
+6870cf107b1ba8ef	Tinte de profundidad
+# Dialogue / UI font
+dd68f6004779d7bd	Fuente de diálogos e interfaz
+# Display
+1125d159f7e64df5	Pantalla
+# Distance blur
+8569af9564aa3c07	Desenfoque de distancia
+# Done.
+7301570d0bb8fc6d	Listo.
+# Drag anywhere to move the chat window. Click a line to copy it.
+e7bfcfb1465d7919	Arrastra desde cualquier punto para mover el chat. Haz clic en una línea para copiarla.
+# End an online match on a desync
+76ed65eb07effadf	Terminar una partida en línea si se desincroniza
+# Ends the match and the lobby for everyone.
+5988bd9528bfcd79	Termina la partida y la sala para todos.
+# Enter: send   Esc/Tab: close   Ctrl+V: paste
+aaae8e0a912ca0ef	Enter: enviar   Esc o Tab: cerrar   Ctrl+V: pegar
+# Exit game
+52d5a94f25cf83b5	Salir del juego
+# F1 to update, or github.com/z3xox/Tenkaichi3Decomp/releases
+3f79b7e089bc4f63	F1 para actualizar, o github.com/z3xox/Tenkaichi3Decomp/releases
+# Fighter panels
+5cb5249be98c34a5	Paneles de luchadores
+# Finish the online session first.
+027d8d25fb728c2c	Termina primero la sesión en línea.
+# Form font
+5be6d8a1ce49b970	Fuente de formas
+# Found a player. Connecting...
+b8ac719ecc24cf41	Se encontró un jugador. Conectando...
+# Found the lobby. Connecting to its owner...
+b3d29839530cca2a	Se encontró la sala. Conectando con su dueño...
+# Full
+b0e97584dc715a5c	Completo
+# Full screen
+a3d326f1be347f60	Pantalla completa
+# Game language based on available translations.
+bb87c144cd464438	Idioma del juego según las traducciones disponibles.
+# Game speed
+1f5244ede517c9e0	Velocidad del juego
+# Glare and glow
+da33a328fe1dd5ee	Resplandor y brillo
+# Glare strength
+6d06aafee1c82729	Intensidad del resplandor
+# Glow strength
+a02daa7aa0019b9d	Intensidad del brillo
+# Guide
+7bf3b283b3f22c4b	Guía
+# HUD Style
+c26c6e7c38e9d177	Estilo del HUD
+# Half a second of both motors at this strength.
+f936bac16267e05f	Medio segundo de ambos motores con esta intensidad.
+# Hide the mouse pointer during play
+d55f2199c34f1511	Ocultar el puntero del ratón al jugar
+# Hide what's new
+d27cb8aadaafcd31	Ocultar las novedades
+# Host
+6b05f9d8801fc14f	Anfitrión
+# Host's address
+61f70825c2b1c791	Dirección del anfitrión
+# If the chosen one cannot start, the game tries the other.
+395fb0e1ad096ca7	Si el elegido no puede iniciar, el juego prueba el otro.
+# In the middle, as in 4:3
+c6068d95af29987e	En el centro, como en 4:3
+# In the middle: the original 4:3 arrangement, next to the timer.
+013724527f47deb3	En el centro: la disposición original 4:3, junto al reloj.
+# Input delay
+73cca9856d8295d4	Retardo de entrada
+# Internal resolution
+90ba62dd9afac382	Resolución interna
+# It only changes your own pad, so it can be used in online play.
+75b8fa040b32f33c	Solo cambia tu propio mando, así que se puede usar en línea.
+# Join
+6c6bf3ea2ad3d219	Unirse
+# Join the lobby
+449c8f453794ccaa	Unirse a la sala
+# Keyboard
+868a566fb9603774	Teclado
+# Language
+efcf950b3cc4fc3b	Idioma
+# Language saved. It will apply on the next launch.
+d6287d2cf6e4a921	Idioma guardado. Se aplicará en el próximo inicio.
+# Large
+c8736ef79380e634	Grande
+# Later
+b718fbf789a9f5c9	Más tarde
+# Leave the lobby
+3134c8ec8ec7b317	Salir de la sala
+# Left paddle 1
+62364958b9da4f6b	Paleta izquierda 1
+# Left paddle 2
+62364a58b9da511e	Paleta izquierda 2
+# Left shoulder
+f5ca0828d577d5d8	Hombro izquierdo
+# Left stick
+b25219a8f9810d90	Palanca izquierda
+# Left stick click
+0fc6e24df57b6008	Clic de la palanca izquierda
+# Left trigger
+fccc7f9c106bcfcc	Gatillo izquierdo
+# Let others watch your matches
+7a369541c511413c	Permitir que otros vean tus partidas
+# Light
+3b0ab4b52326316f	Ligero
+# List Dragon Net Battle in the main menu
+d94bdd6e0e0b67f9	Mostrar Dragon Net Battle en el menú principal
+# Looking for the lobby...
+d075b3f8c60be8f4	Buscando la sala...
+# Low input lag
+9eef69a8119921e9	Baja latencia de entrada
+# Low input lag (experimental)
+adb4b23a080e7b66	Baja latencia de entrada (experimental)
+# Menu font
+0917d2082e4183ef	Fuente de menús
+# Menu size
+1935b7b4f3e9a8af	Tamaño de menús
+# Menus
+a597982e46a96c4b	Menús
+# Menus in 4:3
+00d949248c869da5	Menús en 4:3
+# Misc
+04e610aea9079cc9	Varios
+# Misc 1
+ca40a2ea0c2c9f6e	Varios 1
+# Mods
+37cbf6aec58e3290	Mods
+# Movement blur
+8f6b372ed9d1aa51	Desenfoque de movimiento
+# Music follows game speed
+f0573481466cc183	La música sigue la velocidad del juego
+# Mute
+e0f67eae944f8f94	Silenciar
+# Name font
+51aea011ffb22c43	Fuente de nombres
+# No difference at 1x.
+43600636bfdf6a8b	Sin diferencia a 1x.
+# No limit
+fd0dcab6acf65c1d	Sin límite
+# No reminder over the menus until the next start.
+422f82e6fa626b57	Sin recordatorio sobre los menús hasta el próximo inicio.
+# None
+669b18c6d2d9c95b	Ninguno
+# Not during an online session: finish it first.
+9a8bc61fccfd1f3f	No durante una sesión en línea: termínala primero.
+# Off (30, as the console)
+05050bfa76ebeeaa	Desactivado (30, como la consola)
+# Off (wait for each other)
+ad4019c12653a4fa	Desactivado (esperarse mutuamente)
+# Off is the default: it adds a little delay.
+50d031a755f53b85	Desactivado es lo predeterminado: añade un poco de retardo.
+# Online
+eadeb3a807d7478a	En línea
+# Online chat
+1e2f4778f30ec060	Chat en línea
+# Open Dragon Net Battle
+ff653cb0760f36b7	Abrir Dragon Net Battle
+# Open a lobby
+82133203e697e08a	Abrir una sala
+# Open online chat
+ef517faf1a0d1e22	Abrir el chat en línea
+# Open this window
+e6d32a9d7ed5e589	Abrir esta ventana
+# OpenGL
+ce042102c6c4d532	OpenGL
+# Original
+06f6c6f99db6b552	Original
+# Outline
+19daf2f26c19543d	Contorno
+# Paste
+d374c80e17e18808	Pegar
+# Player
+333dc56ddffd8ea0	Jugador
+# Player 1
+3817fd31d1f7a5c3	Jugador 1
+# Player 2
+3817fe31d1f7a776	Jugador 2
+# Player name
+ef41eca34f0a8cc3	Nombre del jugador
+# Port
+b354dc19a7208a86	Puerto
+# Quick match
+accaa2f371f3dc2d	Partida rápida
+# Quick saving
+f088120fade65b22	Guardado rápido
+# Release page
+8710fd1f348160c1	Página de la versión
+# Renderer
+ff70f823592e1d9e	Renderizador
+# Reset
+255857544a9d5ec0	Restablecer
+# Reset to defaults
+07733503b383d73d	Restablecer valores predeterminados
+# Restart now
+0586c6db55ce141c	Reiniciar ahora
+# Right paddle 1
+6b6d50ef4e468384	Paleta derecha 1
+# Right paddle 2
+6b6d53ef4e46889d	Paleta derecha 2
+# Right shoulder
+126966c01b6315bb	Hombro derecho
+# Right stick
+6b51ef85c1861879	Palanca derecha
+# Right stick click
+f3d2ac6c5153794d	Clic de la palanca derecha
+# Right trigger
+bb73052d8a394a61	Gatillo derecho
+# Rival
+a26dccb97522482b	Rival
+# Rollback
+85866424ecc3b35d	Rollback
+# Room code
+5ee9d8dda2190c73	Código de sala
+# START + SELECT
+41051aa04f79ff2e	START + SELECT
+# Saved
+44fa1773e1e78784	Guardado
+# Search again
+db01b5a0631865f1	Buscar de nuevo
+# Search for a match
+440cf4fe026813b4	Buscar una partida
+# Searching for a player in this queue...
+4d5cc51eea09d66c	Buscando un jugador en esta cola...
+# See-through tint
+d1332a30ccd5b0a1	Tinte de transparencia
+# Settings
+9d8b8aa2b404c2c8	Ajustes
+# Sharp (console)
+437637775c5733bf	Nítido (consola)
+# Sharp stage blur
+c754bb9959aa2c42	Desenfoque nítido del escenario
+# Show frame rate, and the connection in an online match
+02752815b5601365	Mostrar la tasa de cuadros y, en línea, la conexión
+# Show language selector at startup
+dcea1b675a45fed1	Mostrar el selector de idioma al iniciar
+# Side bars
+89d5caba21740738	Barras laterales
+# Side bars: Border
+df6d64e246dbb728	Barras laterales: borde
+# Single battle
+53940627d93b5089	Batalla individual
+# Skip copyright page
+c89bf436b1d7bc8e	Omitir la página de derechos
+# Skip intro video
+96d525169882ba23	Omitir el video de introducción
+# Skip logos
+5b9f5adb5325cfbe	Omitir logotipos
+# Skip pictures instead of slowing down
+b59ca2a5722bcaa1	Omitir imágenes en vez de ir más lento
+# Smooth
+579c69f419b6caef	Suave
+# Smooth motion
+65162b19ddeba80f	Movimiento suave
+# Sound effects
+c9c3d8874b465902	Efectos de sonido
+# Stage sounds
+a8a3b519a8e304e7	Sonidos de escenario
+# Sticks, triggers and vibration
+cb8942f1f0ac8caa	Palancas, gatillos y vibración
+# Stop watching
+9241f1191921699a	Dejar de ver
+# Strength
+82c21acdbcd6e830	Intensidad
+# Stretched
+95479016b39faf7b	Estirado
+# Tab
+6ce0ce19e201b66c	Pestaña
+# Takes effect the next time the game starts.
+11734bb1c3e8e609	Se aplica la próxima vez que se inicie el juego.
+# Team battle
+a5a7a972a614856e	Batalla por equipos
+# Tech
+24aadbfb1b1a1a11	Técnica
+# Test
+2474e7fb1aec9f05	Probar
+# Texture pack (none found)
+1f2f3919a4ba647e	Paquete de texturas (no se encontró ninguno)
+# The black line around the fighters.
+b741d6ff07f9cfe7	La línea negra alrededor de los luchadores.
+# The bloom around bright things and the sky's glare.
+d3a771af5b71458b	El brillo alrededor de las cosas claras y el resplandor del cielo.
+# The blur of the scenery while the view turns or moves fast.
+eeb2436172a2c442	El desenfoque del paisaje cuando la vista gira o se mueve rápido.
+# The haze that colours distant things.
+18d4f3d9194af786	La bruma que da color a las cosas lejanas.
+# The other player's game is a different version. Search again.
+7cea69b8ddbae1e7	El juego del otro jugador es de otra versión. Busca de nuevo.
+# The search could not be started.
+ee8e42e2f663c99a	No se pudo iniciar la búsqueda.
+# The soft focus on distant scenery.
+83097961823bfb09	El enfoque suave del paisaje lejano.
+# The tint that shows a fighter behind scenery.
+77a7dcb8529e37b7	El tinte que muestra a un luchador detrás del paisaje.
+# This is a debug function the game's developers left in.
+9575b0758244e779	Es una función de depuración que dejaron los desarrolladores del juego.
+# Time limit
+ee9a7629bb40808f	Límite de tiempo
+# Touchpad
+afc1860858a391ad	Panel táctil
+# Try again
+cd1dd6ff53d0d01a	Intentar de nuevo
+# Unavailable
+43e9aef7aa01fca9	No disponible
+# Unlock
+5d303fbc88281c15	Desbloquear
+# Unlock everything
+cd8e020e14d739b2	Desbloquear todo
+# Unlock everything...
+9818ad30e31e19e0	Desbloquear todo...
+# Unlock everything?
+1f870aed69b6ca97	¿Desbloquear todo?
+# Up to 2 frames
+90901c1c124377f3	Hasta 2 cuadros
+# Up to 4 frames
+eea516cde4f51d7d	Hasta 4 cuadros
+# Up to 6 frames
+5ac119c28569a2ef	Hasta 6 cuadros
+# Up to 8 frames
+5627e0d0083e62b9	Hasta 8 cuadros
+# Update now
+5671fb95bc3d5b04	Actualizar ahora
+# Use a code (no port forwarding needed)
+7ec5091e7765abf9	Usar un código (no hace falta abrir puertos)
+# Use it after your save has been loaded (from the main menu on).
+71eb19c6eb4173f3	Úsalo después de cargar tu partida guardada (desde el menú principal).
+# V-sync
+3cefd718cbcf632f	Sincronización vertical
+# Video
+85186a61e0d55bac	Video
+# Vulkan
+516d54f6b6ecabb2	Vulkan
+# Watch
+9375cab2f4e8da28	Ver
+# Weather
+5dbcade048df45b3	Clima
+# Weather amount
+1f43717bbbe175c5	Cantidad de clima
+# What's new
+58f6d68cf300bed3	Novedades
+# Widescreen
+fa6997837d21d4b6	Pantalla panorámica
+# Widescreen (beta)
+13e72033d548bdef	Pantalla panorámica (beta)
+# You
+cb6a9c1a1757adbc	Tú
+# both (split screen)
+af1cbab3ab081531	ambos (pantalla dividida)
+# no controller
+bd5510baa31799ae	sin mando
+# ping ...
+f93818ff4090fe37	ping ...
+# player 1
+210212f859dd4b63	jugador 1
+# player 2
+210213f859dd4d16	jugador 2
+# press a button...
+ce2c623925f30d15	presiona un botón...
+# press a key...
+5e2bf38e0838c0a2	presiona una tecla...
+# per press
+98744a69a7a13513	por pulsación
+# rollback off
+58a2740582a12954	rollback desactivado
+# Evolution Z's character customising screen
+# Equip Item
+4d4c4582ffd63502	Equipar objeto
+# Distribute Z Points
+f5cdfe7a27134abf	Distribuir puntos Z
+# Change item
+42e0b1e6623048a0	Cambiar objeto
+# Item details
+5bbb6941b3778d50	Detalles del objeto
+# Remove item
+08df8d0a773a3ea0	Quitar objeto
+# Remove every item
+277f3abf5691484d	Quitar todos los objetos
+# %s, ability limit %d, %d item slots
+b1b8cb3f1e01ba9c	%s, límite de habilidad %d, %d espacios para objetos
+# Slot %d of %d: %s. 
+5f028f1693775200	Espacio %d de %d: %s. 
+# %d Z points, %d needed for the next level, you have %d
+91709e67c0f3934c	%d puntos Z, faltan %d para el siguiente nivel, tienes %d
+# Digit %d
+73a806c03da83cd3	Dígito %d
+# Ability limit up. It is now %d
+e22faf6249729d4d	Límite de habilidad aumentado. Ahora es %d
