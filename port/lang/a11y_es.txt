@@ -1518,3 +1518,8 @@ d0adba2a39d96d2a	Volver al menú principal. Si se va un jugador la partida termi
 # stick four directions a turn; Square is one button. 1 is a single d-pad tap.
 # Never more than one a frame, which is the most the game counts from any pad.
 a92b3c36ee753c20	Lo que vale una pulsación de Cuadrado. La cruceta tiene cuatro botones que tocar por turno y la palanca cuatro direcciones por vuelta; Cuadrado es un solo botón. 1 es un solo toque de cruceta. Nunca más de uno por cuadro, que es lo máximo que el juego cuenta de cualquier mando.
+# Shenron's wish screen
+# Wish %d
+534fcb585b0b6cd3	Deseo %d
+# %s. Is this your wish? 
+432a8b9d124dcec4	%s. ¿Es este tu deseo? 
