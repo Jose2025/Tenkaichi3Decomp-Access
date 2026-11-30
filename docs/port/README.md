@@ -3092,6 +3092,7 @@ Settings (`bt3_settings.txt`; none of them in the settings window):
 | `a11y_key_foe1`, `a11y_key_foe2` | the keys that say where the rival is from player 1's and player 2's side: how far, in which direction, how high (default F5, F6) |
 | `a11y_key_radar`, `a11y_radar` | the key that switches the radar on and off (default F7), and whether it starts on (default 0) |
 | `a11y_radar_side`, `a11y_radar_volume` | the player the radar follows, 1 or 2 (default 1); the tone's volume, percent (default 50; 0: none) |
+| `a11y_prompt` | Two high tones when the game asks for a button in a fight (the press that gets a fighter out of the way of a technique thrown at it), on the side of `a11y_radar_side`, at the volume of `a11y_radar_volume`. 0 turns it off. Not run in the real game: it plays for any button prompt of the game's, not only Circle. |
 | `a11y_radar_flip` | 1 swaps left and right, 2 ahead and behind, 3 both: for a camera whose axes are the other way round than assumed (see below) |
 | `a11y_menu_voices`, `a11y_fight_voices` | the game's two voice channels, percent of their own volume, in the menus (default 50, so the reader is heard over the guides) and in a battle (default: the same) |
 | `a11y_lang="pt"` | the language, a code of two or three letters (default: the system's) |
@@ -3205,6 +3206,25 @@ They only read the game's state, like the rest of it: nothing is written, no ran
   one message. Now it says its name, then for each page its number and title, and for each entry (up and down) its name,
   its place in the page and the detail lines and note the game draws under it. It reads the script behind `gBtlMenu`
   (`BtlTextWork`, src/battle/btl_seq.c) and the lines' mask digit as `BtlText_CheckLineMask` does.
+
+- **The game's lines in the player's language.** `text_line` read the lines of the screens' text tables as the disc has
+  them (English); the game itself draws them through `UiText_TranslateLine` (src/sys/dialog.c, src/battle/view_b.c), so
+  with a translation catalog (`gamedata/game-text/translations/ui/<locale>.json`) the screen said English where the
+  screen showed the player's language: the characters' names of the selects, the Disc Fusion discs, the Mission 100
+  names, kinds and rules. It asks the same way now.
+- **The main menu** says no count ("3 of 8"). **The saga and episode lists** say a name when a11y_<code>_own.txt has one
+  for "Saga 3" or "Saga 3, episode 2" (the names are pictures in the game, not text; `python3 port/tools/a11y_names.py
+  --template` prints a list to fill in, and `a11y_names.py names.txt >> a11y_es_own.txt` makes the lines), else the
+  number as before. The episode's description (the narrator's prologue before the fight) is read as text once opened.
+- **The ranking** (mode 26, `ub_rank`): "Place 12: Name" for the place under the cursor, "Place 40, your place: Name" for
+  the player's own; the names are the screen's text. **Evolution Z's top menu** (mode 48, `evo_top`): its three plates
+  by name. The game keeps the address of the screen's object (a local of `EvoTop_Run`) in `gPortEvoTop`, in `#ifdef PORT`,
+  for it.
+  **The Data Center's top menu** (mode 53, `dc_menu`) says its three plates (password, fighter catalog, replay) as the cursor
+  moves; the game keeps the menu's address in `gPortDcMenu` while it runs. The list of saved custom characters (mode 55, `dc_list`: slot, its menu, items, the delete question) and the password screen
+  (mode 54, `dc_pass`: each key as the cursor reaches it, what was typed or deleted, the new character, the slot to keep it in)
+  are read the same way, through `gPortDcList` and `gPortDcPass`. The pause menu now goes through the same
+  `UiText_TranslateString` as the game's drawing, so it is read in the game's language. Not run in the real game.
 
 **Not run.** This was written and checked without the game's build or a screen reader: the changed files pass a
 syntax check with gcc (64-bit pointers), the new structures' offsets were checked with 4-byte pointers, and the
