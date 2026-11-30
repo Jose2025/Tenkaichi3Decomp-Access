@@ -28,6 +28,7 @@
 
 extern "C" void PortA11y_Say(const char *text, int flags); // gs/a11y.c
 extern "C" const char *PortA11y_Label(const char *label);
+extern "C" const char *PortA11y_Said(const char *text); // the text a window drew, in the language's words if it has them
 #define A11Y_INTERRUPT 1 // (gs/a11y.c)
 
 // What was drawn of the focused item in one frame.
@@ -104,7 +105,7 @@ static void shown(char *out, size_t cap, const char *label) {
 // Out of English a11y_<code>.txt may give the text drawn in the language's words (the speech only: the window is drawn
 // as it is). A text without a line there is said as it is.
 static void retr(char *buf, size_t cap) {
-    const char *t = PortA11y_Label(buf);
+    const char *t = PortA11y_Said(buf);
 
     if (t != buf && t[0] != '\0') {
         snprintf(buf, cap, "%s", t);
@@ -188,7 +189,7 @@ void ImGuiA11yHook_Text(const char *begin, const char *end) {
     if (!g.WithinFrameScope || window == NULL) {
         return;
     }
-    char said[512]; // the text in the language's words, when a11y_<code>.txt has them
+    char said[2048]; // the text in the language's words, when a11y_<code>.txt has them
     {
         size_t n = end != NULL ? (size_t)(end - begin) : strlen(begin);
 

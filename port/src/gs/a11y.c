@@ -530,6 +530,18 @@ const char *PortA11y_Label(const char *label) {
     return sOn ? label_line(label, NULL) : label;
 }
 
+/* A text a window drew (gs/ui_a11y.cpp): the line the files have for it, as it is, or the text itself. It is the text
+   as drawn, so a '%' in it is a '%' and no conversion (label_line would not take "100% is"), and a text without a line
+   is not noted in a11y_untranslated.txt (most of them are numbers). */
+const char *PortA11y_Said(const char *text) {
+    const char *line;
+
+    if (!sOn || !sTranslate || text == NULL || text[0] == '\0' || (line = find_line(text, 0)) == NULL) {
+        return text;
+    }
+    return line;
+}
+
 /* The same for a label that some language says another way in this sense ("song": a feminine noun in Spanish). */
 const char *PortA11y_TrSense(const char *sense, const char *label) {
     return label_line(label, sense);
