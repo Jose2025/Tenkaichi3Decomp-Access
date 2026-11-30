@@ -3429,8 +3429,55 @@ extern A11yAdxPlayer gAdxPlayerTbl[6];
 #define SUBTITLE_BEFORE 10 /* blanks: a line shown this soon after such a voice started is what it says */
 #define TEXT_STABLE 20     /* blanks a line is shown before it is said (its voice may start late; a line typed in
                               letter by letter is whole by then) */
+#define SHEN_VOICE_WAIT 180 /* blanks the dragon's line waits for its voice, at most */
 #define TEXT_FORGET 30     /* blanks a line must be gone to be new when it shows again */
 #define TEXT_SLOTS 64
+
+/* include/sys/late_a.h: ShenWork (src/sys/late_a.c, Shen_Run; the game keeps its address in gPortShen while the wish
+   screen of mode 70 runs): the dragon's wish list, a circular list of nodes with four rows on show. */
+typedef struct A11yShenNode {
+    uint32_t no;                      /* 0x00 */
+    int id;                           /* 0x04 */
+    uint32_t kind;                    /* 0x08: 0 item, 1 stage, 2 character, 3 money */
+    struct A11yShenNode GAME_PTR prev; /* 0x0C */
+    struct A11yShenNode GAME_PTR next; /* 0x10 */
+} A11yShenNode;
+typedef struct {
+    char unk0[0x98];
+    uint32_t GAME_PTR font; /* 0x98: the text file of the rows (the wishes' names) */
+    char unk9C[0x360 - 0x9C];
+    int line;               /* 0x360 */
+    int state;              /* 0x364: 0 list, 1 confirmation, 2 reward, 3 leaving */
+    int answer;             /* 0x368 */
+    int dragon;             /* 0x36C */
+    int granted;            /* 0x370 */
+    int wishMax;            /* 0x374 */
+    char unk378[0x38C - 0x378];
+    A11yShenNode GAME_PTR top; /* 0x38C: the wish in the first row */
+    A11yShenNode GAME_PTR out; /* 0x390 */
+    int cursor;             /* 0x394: row, 0..3 */
+    int unk398;
+    int flags;              /* 0x39C */
+} A11yShen;
+LAYOUT_ASSERT(offsetof(A11yShen, font) == 0x98 && offsetof(A11yShen, line) == 0x360 && offsetof(A11yShen, state) == 0x364 &&
+                  offsetof(A11yShen, dragon) == 0x36C && offsetof(A11yShen, top) == 0x38C && offsetof(A11yShen, cursor) == 0x394 &&
+                  offsetof(A11yShen, flags) == 0x39C && sizeof(A11yShenNode) == 0x14, "ShenWork");
+extern A11yShen GAME_PTR gPortShen; /* NULL outside the wish screen */
+#define SHEN_FLAG_LIST_ON 0x200
+#define SHEN_FLAG_GREETED 0x100
+#define SHEN_ST_SELECT 0
+#define SHEN_ST_CONFIRM 1
+typedef struct {
+    char unk0[0x44];
+    int cursor; /* 0x44: 0 yes, 1 details, 2 no */
+    int detail; /* 0x48: the item details page is shown */
+    int kind;   /* 0x4C */
+    int id;     /* 0x50 */
+    int hasDetail; /* 0x54 */
+} A11yShenCfm;
+LAYOUT_ASSERT(offsetof(A11yShenCfm, cursor) == 0x44 && offsetof(A11yShenCfm, hasDetail) == 0x54, "ShenCfm");
+extern A11yShenCfm GAME_PTR gShenCfm;
+
 
 static int sOn;                  /* set by the first blank with the speaker on */
 static int sBlank;               /* blanks counted since then */
@@ -3496,11 +3543,16 @@ static void msg_window(void) {
     if (done || shown == NULL || sBlank - first < TEXT_STABLE) {
         return;
     }
+    if (gPortShen != NULL && !subtitle(first) && sBlank - first < SHEN_VOICE_WAIT) {
+        return; /* (the dragon's line is shown before its voice starts: it is said with the voice) */
+    }
     done = 1;
     if (shown[0] != 0xFEFF) {
         return;
     }
-    if (subtitle(first) && !sSubtitles) {
+    if (gCharRef != NULL) {
+        PortA11y_Note("message window in the character reference: not said (the guide's lines and the voice samples)");
+    } else if (subtitle(first) && !sSubtitles) {
         PortA11y_Note("message window: a voice says it");
     } else if (PortA11y_Utf8(text, sizeof(text), (const uint16_t *)shown) > 0) {
         PortA11y_Say(text, 0);
@@ -4144,6 +4196,74 @@ static void evo_custom(void) {
     state = e->state;
 }
 
+static const char *const kShenCfm[3] = {"Yes", "Details", "No"};
+
+/* One wish of the list: row `n` from the first (the nodes are linked in a circle). The name is the game's line
+   `no` of the rows' text, +4 for the dragon that grants three wishes, +11 for the third one. */
+static int shen_wish_name(A11yShen GAME_PTR w, int row, char *out, int cap) {
+    A11yShenNode GAME_PTR node = w->top;
+    int i, line;
+
+    for (i = 0; i < row && node != NULL; i++) {
+        node = node->next;
+    }
+    out[0] = '\0';
+    if (node == NULL || w->font == NULL) {
+        return 0;
+    }
+    line = (int)node->no + (w->dragon == 1 ? 4 : w->dragon == 2 ? 11 : 0);
+    return text_line(out, cap, w->font, line);
+}
+
+static void shen_menu(void) {
+    static int open, state, cursor, wish;
+    A11yShen GAME_PTR w = gPortShen;
+    char text[A11Y_TEXT], name[256];
+    int count;
+
+    if (w == NULL) {
+        open = 0;
+        return;
+    }
+    if (!(w->flags & SHEN_FLAG_LIST_ON) || w->cursor < 0 || w->cursor > 3) {
+        return; /* (the dragon is still greeting) */
+    }
+    if (!open) {
+        heading(tr("Shenron"));
+        open = 1;
+        state = cursor = wish = -1;
+    }
+    count = w->dragon == 1 ? 7 : 4;
+    if (w->state == SHEN_ST_SELECT) {
+        A11yShenNode GAME_PTR node = w->top;
+        int i;
+
+        for (i = 0; i < w->cursor && node != NULL; i++) {
+            node = node->next;
+        }
+        if (node != NULL && (state != SHEN_ST_SELECT || (int)node->no != wish)) {
+            if (shen_wish_name(w, w->cursor, name, sizeof(name)) == 0) {
+                snprintf(name, sizeof(name), tr("Wish %d"), (int)node->no + 1);
+            }
+            snprintf(text, sizeof(text), "%s", name);
+            add_position(text, sizeof(text), (int)node->no, count);
+            PortA11y_Say(text, follow());
+            wish = (int)node->no;
+        }
+    } else if (w->state == SHEN_ST_CONFIRM && gShenCfm != NULL && gShenCfm->cursor >= 0 && gShenCfm->cursor < 3 &&
+               (state != SHEN_ST_CONFIRM || gShenCfm->cursor != cursor)) {
+        text[0] = '\0';
+        if (state != SHEN_ST_CONFIRM && shen_wish_name(w, w->cursor, name, sizeof(name)) > 0) {
+            snprintf(text, sizeof(text), tr("%s. Is this your wish? "), name);
+        }
+        snprintf(text + strlen(text), sizeof(text) - strlen(text), "%s", tr(kShenCfm[gShenCfm->cursor]));
+        add_position(text, sizeof(text), gShenCfm->cursor, 3);
+        PortA11y_Say(text, follow());
+        cursor = gShenCfm->cursor;
+    }
+    state = w->state;
+}
+
 /* Screens with no reader of their own, by mode (docs/systems/menu_overlay.md): the main menu's name for the first
    screen of a mode (item), or a short description. "Not read yet" where a choice is made that is not read. */
 #define MODE_TEAM_PICK 15 /* a team (UbTeamSel, not read yet) or one fighter (SoloSel, solo_select) */
@@ -4254,7 +4374,7 @@ static int own_screen(void) {
     if (gSoloSel != NULL || gEntrySel != NULL || gUbMenu != NULL || gMisSel != NULL || gTourMenu != NULL ||
         gDiscFusion != NULL || gTrain != NULL || gSurvSel != NULL || gSimTop != NULL ||
         gBracket != NULL || gTeamSel != NULL || gReplayMenu != NULL ||
-        gCharRef != NULL || gShop != NULL || gPortEvoTop != NULL || gEvoZ != NULL || gPortDcMenu != NULL || gPortDcList != NULL || gPortDcPass != NULL || ub_rank_list() != NULL) {
+        gCharRef != NULL || gShop != NULL || gPortEvoTop != NULL || gEvoZ != NULL || (gPortShen != NULL && gPortShen->state < 2 && (gPortShen->flags & SHEN_FLAG_LIST_ON)) || gPortDcMenu != NULL || gPortDcList != NULL || gPortDcPass != NULL || ub_rank_list() != NULL) {
         return 1;
     }
     m = gProgress->mode;
@@ -4858,6 +4978,7 @@ void PortA11y_GameTick(void) {
     ub_rank();
     evo_top();
     evo_custom();
+    shen_menu();
     dc_menu();
     dc_list();
     dc_pass();
