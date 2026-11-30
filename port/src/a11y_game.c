@@ -359,7 +359,10 @@ typedef struct {
     int tourOpen;                /* 0xA08: bit n: tournament n is the open one (TOUR_SAVE_INVITE_MASK, menu_j.h) */
     int tourHour;                 /* 0xA0C: the World Tour's clock, 0..23 */
     int tourLevel;                /* 0xA10: the open tournament's level, 0..2 */
-    char unkA14[0xC34 - 0xA14];
+    char unkA14[0xC10 - 0xA14];
+    uint32_t charaBits[6];        /* 0xC10: 3 u64, bit id: character unlocked */
+    uint32_t stageBits[2];        /* 0xC28: u64, bit id: stage unlocked */
+    char unkC30[4];
     int rule[6];                  /* 0xC34 */
     char unkC4C[0xE0C - 0xC4C];
     int trainClear[3];            /* 0xE0C: bit n: lesson n of the training class cleared (menu_i.h MSaveTrain) */
@@ -375,6 +378,7 @@ LAYOUT_ASSERT(sizeof(A11yMissionRecord) == 0xC && sizeof(A11ySaveSlot) == 0x10 &
                    offsetof(A11ySave, mission) == 0x28C && sizeof(A11ySurvRecord) == 0xC &&
                    offsetof(A11ySave, surv) == 0x73C && sizeof(A11ySimRank) == 0xC && offsetof(A11ySave, simRank) == 0x210 &&
                    offsetof(A11ySave, tourLevel) == 0xA10 && offsetof(A11ySave, rule) == 0xC34 &&
+                   offsetof(A11ySave, charaBits) == 0xC10 && offsetof(A11ySave, stageBits) == 0xC28 &&
                    offsetof(A11ySave, trainClear) == 0xE0C &&
                    offsetof(A11ySave, seVolume) == 0x16AC && offsetof(A11ySave, item) == 0x2EC8 &&
                    offsetof(A11ySave, money) == 0x3028, "SaveData");
@@ -3527,6 +3531,25 @@ static int subtitle(int first) {
 
 /* The message window's line, whenever it shows another one: once it has stayed TEXT_STABLE blanks, and not when a
    voice says it (the main menu's guides); queued behind the item it is about. */
+/* 1: the save already has what a wish gives (late_a_b.c ShenCfm_IsOwned; `id` is 0-based). */
+static int shen_owned(int kind, int id) {
+    int bit;
+
+    if (gSaveData == NULL || id < 0) {
+        return 0;
+    }
+    switch (kind) {
+    case 0:
+        return id < SAVE_ITEMS && (gSaveData->item[id] & SAVE_ITEM_OWNED);
+    case 1:
+        return id < 35 && ((gSaveData->stageBits[id / 32] >> (id % 32)) & 1);
+    case 2:
+        bit = id % 64;
+        return id < 161 && ((gSaveData->charaBits[(id / 64) * 2 + bit / 32] >> (bit % 32)) & 1);
+    }
+    return 0;
+}
+
 static void msg_window(void) {
     static uint16_t GAME_PTR shown;
     static int first, done;
@@ -4246,6 +4269,9 @@ static void shen_menu(void) {
                 snprintf(name, sizeof(name), tr("Wish %d"), (int)node->no + 1);
             }
             snprintf(text, sizeof(text), "%s", name);
+            if (shen_owned((int)node->kind, node->id - 1)) {
+                snprintf(text + strlen(text), sizeof(text) - strlen(text), ". %s", tr("You already have this"));
+            }
             add_position(text, sizeof(text), (int)node->no, count);
             PortA11y_Say(text, follow());
             wish = (int)node->no;
@@ -4257,6 +4283,11 @@ static void shen_menu(void) {
             snprintf(text, sizeof(text), tr("%s. Is this your wish? "), name);
         }
         snprintf(text + strlen(text), sizeof(text) - strlen(text), "%s", tr(kShenCfm[gShenCfm->cursor]));
+        if (gShenCfm->cursor == 0 && shen_owned(gShenCfm->kind, gShenCfm->id)) {
+            snprintf(text + strlen(text), sizeof(text) - strlen(text), ". %s", tr("You already have this, you cannot wish for it"));
+        } else if (gShenCfm->cursor == 1 && !gShenCfm->hasDetail) {
+            snprintf(text + strlen(text), sizeof(text) - strlen(text), ". %s", tr("Not available"));
+        }
         add_position(text, sizeof(text), gShenCfm->cursor, 3);
         PortA11y_Say(text, follow());
         cursor = gShenCfm->cursor;
@@ -4374,7 +4405,7 @@ static int own_screen(void) {
     if (gSoloSel != NULL || gEntrySel != NULL || gUbMenu != NULL || gMisSel != NULL || gTourMenu != NULL ||
         gDiscFusion != NULL || gTrain != NULL || gSurvSel != NULL || gSimTop != NULL ||
         gBracket != NULL || gTeamSel != NULL || gReplayMenu != NULL ||
-        gCharRef != NULL || gShop != NULL || gPortEvoTop != NULL || gEvoZ != NULL || (gPortShen != NULL && gPortShen->state < 2 && (gPortShen->flags & SHEN_FLAG_LIST_ON)) || gPortDcMenu != NULL || gPortDcList != NULL || gPortDcPass != NULL || ub_rank_list() != NULL) {
+        gCharRef != NULL || gShop != NULL || gPortEvoTop != NULL || gEvoZ != NULL || gPortShen != NULL || gPortDcMenu != NULL || gPortDcList != NULL || gPortDcPass != NULL || ub_rank_list() != NULL) {
         return 1;
     }
     m = gProgress->mode;
