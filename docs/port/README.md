@@ -3087,6 +3087,12 @@ Settings (`bt3_settings.txt`; none of them in the settings window):
 | `a11y_key_repeat` | the key that says the last message again, an SDL scancode (default F2); the touchpad click too, outside a fight |
 | `a11y_key_gauges1`, `a11y_key_gauges2` | the keys for player 1's and player 2's gauges (default F3, F4) |
 | `a11y_cue_volume` | the two cues, percent (default 60; 0: none) |
+| `a11y_subtitles` | 1 (default): the lines a voice also says (the main menu guides', the story's) are read as subtitles; 0: left to the voice |
+| `a11y_alerts` | whose health is said by itself at 50, 25 and 10 percent: 1 player 1, 2 player 2, 3 both (default), 0 none |
+| `a11y_key_foe1`, `a11y_key_foe2` | the keys that say where the rival is from player 1's and player 2's side: how far, in which direction, how high (default F5, F6) |
+| `a11y_key_radar`, `a11y_radar` | the key that switches the radar on and off (default F7), and whether it starts on (default 0) |
+| `a11y_radar_side`, `a11y_radar_volume` | the player the radar follows, 1 or 2 (default 1); the tone's volume, percent (default 50; 0: none) |
+| `a11y_radar_flip` | 1 swaps left and right, 2 ahead and behind, 3 both: for a camera whose axes are the other way round than assumed (see below) |
 | `a11y_menu_voices`, `a11y_fight_voices` | the game's two voice channels, percent of their own volume, in the menus (default 50, so the reader is heard over the guides) and in a battle (default: the same) |
 | `a11y_lang="pt"` | the language, a code of two or three letters (default: the system's) |
 | `a11y_log=1` | what is said, into `a11y_log.txt` in the program's folder |
@@ -3165,6 +3171,49 @@ Windows with NVDA); the keys and the touchpad (the requests were made by `BT3_A1
 buttons (only its coming up was run); the setup's keyboard navigation (read in Dear ImGui's tabbing rule and built,
 the window was not opened); anything on Windows itself (wine only); the Spanish of the three new lines of the exit
 question (not the author's). Online only between two copies on one machine.
+
+## Screen reader: the Ultimate Battle's team select, health alerts, the rival's place and a radar
+
+Added on top of the screen reader above (`port/src/a11y_game.c`, `port/src/gs/a11y.c`, `port/lang/a11y_es.txt`).
+They only read the game's state, like the rest of it: nothing is written, no random number is drawn.
+
+- **The team select of the Ultimate Battle** (mode 15 with a team size of 2 or more, `UbTeamSel`, `ub_team_select`).
+  It was "not read yet". Each member is read as the one-fighter selects are (grid, form, item set, costume), as
+  "Fighter 2 of 3: ..."; on the "done" plate the team is said: its names and, when there is a DP limit, the DP. The
+  game's structure is read by offsets (`A11yUbTeamSel`, checked in a build against `include/menu/menu_m.h`).
+- **Health alerts** (`fight_alerts`): each player's health is said by itself when it falls to 50, 25 and 10 percent of
+  the bar, once for each level; the last cuts what is being said. After a recovery (more than 5 percent above the
+  level) it is told again on the next fall, so health that wavers around a line does not repeat. A fighter that comes
+  in (the next of a team, a new fight) starts silently from where its health is. `a11y_alerts` chooses whose.
+- **The rival's place on request** (`say_foe`, F5 from player 1's side, F6 from player 2's): "Player 2: 34 meters,
+  ahead and to the right, 12 meters above". The distance is in metres (the units of `src/battle/btl_char_move.h`), from
+  the two fighters' pose blocks (`fighter + 0x10`); the direction is in eight steps of 45 degrees, from the camera's
+  `world2view` matrix of the view the player is seen through (`gBtlCam`: the half of a split screen, else the view
+  `BtlCam_SelectView` chose); above and below by the world's y, which points down (`BtlCharApi_GetHeightAboveGround`
+  is the ground's y minus the fighter's), told from 3 metres.
+- **The radar** (F7 switches it, `a11y_radar=1` starts it on; `fight_radar`, `PortA11y_Ping`): a 70 ms tone, repeated
+  every 8 blanks when the rival is at hand and every 60 when it is far (80 metres). It sounds on the side the rival is
+  on (equal-power pan), louder when it is closer, an octave higher for 40 metres above and an octave lower for 40
+  below, with a buzzing edge when the rival is behind. It is made like the cues, on their stream, and a tone is left
+  out while 300 ms of sound are already waiting.
+
+- **Subtitles** (`a11y_subtitles`, default 1): the reader used to keep quiet for a line whose voice was playing (the
+  guides of the main menu, the story's scenes). Now it reads them (`msg_window`, `shown_text`), also in a fight, where
+  the text drawn is otherwise only noted in the log. The voices play at `a11y_menu_voices` percent (default 50) so the
+  screen reader can be heard over them. Out of English the line is the game's own text unless `a11y_<code>.txt` has it.
+- **The skill list** of the pause menu (`skill_list`): it was left to the generic reader, which says everything drawn as
+  one message. Now it says its name, then for each page its number and title, and for each entry (up and down) its name,
+  its place in the page and the detail lines and note the game draws under it. It reads the script behind `gBtlMenu`
+  (`BtlTextWork`, src/battle/btl_seq.c) and the lines' mask digit as `BtlText_CheckLineMask` does.
+
+**Not run.** This was written and checked without the game's build or a screen reader: the changed files pass a
+syntax check with gcc (64-bit pointers), the new structures' offsets were checked with 4-byte pointers, and the
+direction sectors, the tone (side, loudness, clipping, backlog) and the alert levels were run in small stand-alone
+programs made from this code. Not run: the game itself, real speech, the keys, and what the camera matrix means. The
+reader assumes the view's x points right and its z ahead (the usual way these matrices are made). To check: in a
+fight, put the rival clearly on the right of the screen and press F5; if it says left, set `a11y_radar_flip=1`; if
+"ahead" and "behind" are the other way round, 2. `BT3_A11Y_FOE=<n>` asks for the rival's place every n blanks, for a
+log (`BT3_A11Y_LOG`), which also notes the raw numbers ("foe: from player 1: dist ... lateral ... forward ... up ...").
 
 ## Menu fonts: two settings that draw text from a TrueType font (pull request #64, 2026-10-13)
 
