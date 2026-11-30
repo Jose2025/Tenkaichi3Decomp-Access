@@ -521,3 +521,49 @@ dfd76cb726caaa09	, %d luchadores en pie
 22301f9513285cb5	Izquierda y derecha eligen, Intro confirma, Escape vuelve al juego
 # Back to the game
 6376cd42a8789562	De vuelta al juego
+# Team select of the Ultimate Battle, health alerts, the rival's place and the radar (added with them)
+# Choose your team
+b28b82bbb7a502a0	Elige tu equipo
+# Fighter %d of %d: %s
+58b2e57e16090a4b	Luchador %d de %d: %s
+# Team: %s
+1f0e610e354bc1fe	Equipo: %s
+# No fighters chosen yet
+29a7d87949dfaba0	Aún no hay luchadores elegidos
+# , DP %d of %d
+158783ca9d05d610	, PD %d de %d
+# Player %d: health at %d percent
+2b8d153bc07ccb22	Jugador %d: salud al %d por ciento
+# Player %d: %d meters, %s
+c87aa7bac0bfe88c	Jugador %d: a %d metros, %s
+# ahead
+121a19da0e2b9b8e	al frente
+# ahead and to the right
+8a593f19e4e7e9a9	al frente a la derecha
+# to the right
+c04cd087bbef16bd	a la derecha
+# behind and to the right
+2baedd3644b1314c	atrás a la derecha
+# behind
+fd7bbb6eebc12569	atrás
+# behind and to the left
+125bb8872a1632c3	atrás a la izquierda
+# to the left
+ef6fd525a37ffa48	a la izquierda
+# ahead and to the left
+f904de8666c2f87c	al frente a la izquierda
+# , %d meters above
+0f6077c14a7a916b	, %d metros arriba
+# , %d meters below
+3579211b8a3e6b37	, %d metros abajo
+# , at the same height
+c6d6dc8085794a96	, a la misma altura
+# Radar on
+15ee84d6d93bc9ec	Radar activado
+# Radar off
+8031331320afd506	Radar desactivado
+# The skill list, read entry by entry (added with it)
+# Skill list
+c61c8e5199405ede	Lista de habilidades
+# Page %d of %d, %s. 
+71ec2df69da49a4b	Página %d de %d, %s. 
