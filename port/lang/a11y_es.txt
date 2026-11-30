@@ -567,3 +567,133 @@ c6d6dc8085794a96	, a la misma altura
 c61c8e5199405ede	Lista de habilidades
 # Page %d of %d, %s. 
 71ec2df69da49a4b	Página %d de %d, %s. 
+# The ranking and the Evolution Z menu (added with them)
+# Place %d: %s
+00a55ffc1d7fbaff	Puesto %d: %s
+# Place %d, your place: %s
+9f142b4002e6e777	Puesto %d, tu puesto: %s
+# Character Customize
+62bc613e1cf4f763	Personalizar personaje
+# Item Shop
+88e32cc149a5550e	Tienda de objetos
+# Evolution Z Explanation
+76ff4ae1261ecfc3	Explicación de Evolución Z
+# Password Input Screen
+9d2fe75b4995ea80	Pantalla de contraseña
+# Fighter Catalog
+5a4587049e8c760d	Catálogo de luchadores
+# Replay
+81a19821f3e4a3d2	Repetición
+# Sagas and episodes of Dragon History (names from the European Spanish version)
+# Saga 1
+ae658b660583d566	Saga Saiyan
+# Saga 1, episode 1
+695b70ca9783e26c	Enemigo común
+# Saga 1, episode 2
+695b73ca9783e785	La ira de Goku
+# Saga 1, episode 3
+695b72ca9783e5d2	Batalla final decisiva
+# Saga 2
+ae658a660583d3b3	Saga Freezer
+# Saga 2, episode 1
+d54ede18b88bffdb	¡¿Super Saiyan?!
+# Saga 2, episode 2
+d54edf18b88c018e	¡La transformación definitiva de Freezer!
+# Saga 2, episode 3
+d54ee018b88c0341	¡Derrota a Freezer!
+# Saga 2, episode 4
+d54ee118b88c04f4	Super Saiyan legendario
+# Saga 3
+ae6589660583d200	Saga Androide
+# Saga 3, episode 1
+b530894931429ad2	Androide enfurecido
+# Saga 3, episode 2
+b53088493142991f	La curiosidad de Vegeta
+# Saga 3, episode 3
+b53087493142976c	Cuerpo perfecto
+# Saga 3, episode 4
+b5308649314295b9	Comienzan los Juegos de Célula
+# Saga 3, episode 5
+b530854931429406	¡Gohan explota!
+# Saga 3, episode 6
+b530844931429253	Batalla final
+# Saga 3, episode 7
+b5308349314290a0	Paz futura
+# Saga 4
+ae6590660583dde5	Saga Monstruo Bu
+# Saga 4, episode 1
+95077423ee1337f9	Batalla predestinada: Goku contra Vegeta
+# Saga 4, episode 2
+95077123ee1332e0	Adiós al orgulloso guerrero
+# Saga 4, episode 3
+95077223ee133493	Fusión final
+# Saga 4, episode 4
+95077723ee133d12	Batalla por el universo
+# Saga 4, episode 5
+95077823ee133ec5	Conclusión
+# Saga 5
+ae658f660583dc32	Saga Especial
+# Saga 5, episode 1
+3838ba582f628b98	Solo en la batalla final
+# Saga 5, episode 2
+3838bd582f6290b1	El más fuerte del mundo
+# Saga 5, episode 3
+3838bc582f628efe	Batalla final por la Tierra
+# Saga 5, episode 4
+3838bf582f629417	Super Saiyan Goku
+# Saga 5, episode 5
+3838be582f629264	Destruir la Makyo Star
+# Saga 5, episode 6
+3838c1582f62977d	El más fuerte contra el más fuerte
+# Saga 5, episode 7
+3838c0582f6295ca	Choque de guerreros definitivos
+# Saga 5, episode 8
+3838b3582f627fb3	¡Batalla definitiva! Tres Super Saiyans
+# Saga 5, episode 9
+3838b2582f627e00	Super Saiyan legendario
+# Saga 5, episode 10
+eaf04bd884734e78	¡Llameante! Batalla ardiente definitiva
+# Saga 5, episode 11
+eaf04cd88473502b	Crisis galáctica
+# Saga 5, episode 12
+eaf04dd8847351de	Protegeré la Tierra
+# Saga 5, episode 13
+eaf04ed884735391	¡Dúo peligroso! El gran guerrero no duerme
+# Saga 5, episode 14
+eaf04fd884735544	Monstruo inocente
+# Saga 5, episode 15
+eaf050d8847356f7	¡Fusión renacida! Goku y Vegeta
+# Saga 5, episode 16
+eaf051d8847358aa	¡Explosión Puño Dragón! Si no puede Goku...
+# Saga 6
+ae658e660583da7f	Saga Dragon Ball GT
+# Saga 6, episode 1
+1e70616058997687	Monstruo inmortal
+# Saga 6, episode 2
+1e7062605899783a	Androide definitivo
+# Saga 6, episode 3
+1e706360589979ed	Guerrero solar ¡6000 grados de poder!
+# Saga 6, episode 4
+1e705c6058996e08	Super Gogeta definitivo
+# Saga 6, episode 5
+1e705d6058996fbb	¡Un final milagroso!
+# Saga 7
+ae658d660583d8cc	Saga Dragon Ball
+# Saga 7, episode 1
+e967553ca2c5014e	Techo contra suelo
+# Saga 7, episode 2
+e967543ca2c4ff9b	Batalla en la Torre Korin
+# Saga 7, episode 3
+e967533ca2c4fde8	Goku contraataca
+# Saga 7, episode 4
+e9675a3ca2c509cd	Aldea Pingüino
+# Saga 8
+ae6594660583e4b1	Saga Alternativa
+# Saga 8, episode 1
+abdb96342d70e485	Combate: Goku contra Arale
+# Saga 8, episode 2
+abdb93342d70df6c	Androide afectuoso
+# Saga 8, episode 3
+abdb94342d70e11f	Batalla galáctica
+# Saga 8, episode 4
+abdb91342d70dc06	Ayuda inesperada
