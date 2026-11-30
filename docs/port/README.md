@@ -3092,7 +3092,7 @@ Settings (`bt3_settings.txt`; none of them in the settings window):
 | `a11y_key_foe1`, `a11y_key_foe2` | the keys that say where the rival is from player 1's and player 2's side: how far, in which direction, how high (default F5, F6) |
 | `a11y_key_radar`, `a11y_radar` | the key that switches the radar on and off (default F7), and whether it starts on (default 0) |
 | `a11y_radar_side`, `a11y_radar_volume` | the player the radar follows, 1 or 2 (default 1); the tone's volume, percent (default 50; 0: none) |
-| `a11y_prompt` | Two high tones when the game asks for a button in a fight (the press that gets a fighter out of the way of a technique thrown at it), on the side of `a11y_radar_side`, at the volume of `a11y_radar_volume`. 0 turns it off. Not run in the real game: it plays for any button prompt of the game's, not only Circle. |
+| `a11y_prompt` | Two quick tones (high, then higher) when the rival starts a special technique (L2 + Triangle, L2 + up + Triangle or L2 + down + Triangle: Blast 1, Blast 2 or the Ultimate; not the rush techniques) at the player followed by the radar (`a11y_radar_side`): the time to guard with Circle and dodge. It follows the game's own flag for that (set while the other fighter's action is 0x105..0x132) and the volume of `a11y_radar_volume`. A plain ki blast or a melee hit is not one of them. 0 turns it off. Not run in the real game. |
 | `a11y_radar_flip` | 1 swaps left and right, 2 ahead and behind, 3 both: for a camera whose axes are the other way round than assumed (see below) |
 | `a11y_menu_voices`, `a11y_fight_voices` | the game's two voice channels, percent of their own volume, in the menus (default 50, so the reader is heard over the guides) and in a battle (default: the same) |
 | `a11y_lang="pt"` | the language, a code of two or three letters (default: the system's) |
@@ -3225,6 +3225,12 @@ They only read the game's state, like the rest of it: nothing is written, no ran
   (mode 54, `dc_pass`: each key as the cursor reaches it, what was typed or deleted, the new character, the slot to keep it in)
   are read the same way, through `gPortDcList` and `gPortDcPass`. The pause menu now goes through the same
   `UiText_TranslateString` as the game's drawing, so it is read in the game's language. Not run in the real game.
+  **Evolution Z's character customising** (mode 49, `evo_custom`, through `gEvoZ`) says the character under the cursor with his
+  ability limit and item slots, the three plates and the item set, each of the eight slots with its item and the action
+  chosen (change, details, remove, remove all), the item list with its tabs, an item's details, and the Z points page (the
+  amount, what the next level needs, the digit). **The windows of the port** (F1, Dragon Net Battle): the speech takes the
+  texts they draw from `a11y_<code>.txt` (`retr` in `gs/ui_a11y.cpp`); the long explanations are left in English.
+  Not run in the real game.
 
 **Not run.** This was written and checked without the game's build or a screen reader: the changed files pass a
 syntax check with gcc (64-bit pointers), the new structures' offsets were checked with 4-byte pointers, and the
