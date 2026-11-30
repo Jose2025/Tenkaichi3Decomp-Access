@@ -1523,3 +1523,9 @@ a92b3c36ee753c20	Lo que vale una pulsación de Cuadrado. La cruceta tiene cuatro
 534fcb585b0b6cd3	Deseo %d
 # %s. Is this your wish? 
 432a8b9d124dcec4	%s. ¿Es este tu deseo? 
+# You already have this
+ddd3d33a62c45a32	Ya lo tienes
+# You already have this, you cannot wish for it
+dde791fa13896c85	Ya lo tienes, no puedes pedirlo
+# Not available
+322e34cfcba47155	No disponible
