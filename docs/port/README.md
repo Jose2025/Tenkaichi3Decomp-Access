@@ -3234,6 +3234,10 @@ They only read the game's state, like the rest of it: nothing is written, no ran
   **Shenron's wish screen** (mode 70, `shen_menu`, through `gPortShen`) says each wish of the list with its place and, in the
   confirmation, the wish and yes, details or no. The dragon's lines are said with its voice (they wait for it, up to three
   seconds), and the Character Reference's guide lines and voice samples are not said (its profiles are read by `char_ref`).
+  The dragon's lines are said once, by `msg_window`: the whole wish screen is an own screen, so the text reader that
+  would say the same subtitle a second time skips it. A wish the save already has
+  (`shen_owned`, the same test as `ShenCfm_IsOwned`) is said with "You already have this" in the list, and on "yes" in the
+  confirmation (which the game dims and only buzzes); "details" of a wish that is not an item says "Not available".
   Not run in the real game.
 
 **Not run.** This was written and checked without the game's build or a screen reader: the changed files pass a
