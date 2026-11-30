@@ -3189,8 +3189,12 @@ static int skill_line_shown(const uint16_t GAME_PTR p, int bit) {
    out); 0 when there is nothing to say. */
 static int skill_text(char *out, int cap, const uint16_t GAME_PTR s) {
     uint16_t buf[512];
+    const uint16_t *shown = UiText_TranslateString((const uint16_t *)s); /* as Font_PrintAt draws it (col_c.c) */
     int i, n = 0;
 
+    if (shown != NULL) {
+        s = (const uint16_t GAME_PTR)shown;
+    }
     for (i = 0; s[i] != 0 && s[i] != '\n' && s[i] != '\r' && n < 511; i++) {
         if (s[i] < 0xE000 || s[i] >= 0xF900) {
             buf[n++] = s[i];
@@ -3938,6 +3942,208 @@ static void dc_pass(void) {
     state = (int)p->state;
 }
 
+/* include/menu/menu_v.h: EvoZ (src/menu/menu_u_g.c, menu_v_b.c; gEvoZ), the character customising screen of Evolution Z
+   (mode 49). One state at a time: the character reel (0), the three plates (1: equip items, password, distribute Z
+   points; left and right change the item set), the eight item slots (3; left and right choose what to do with
+   the slot: change, details, remove, remove all), the list of owned items with its tabs (10), an item's details
+   (9), the password (4) and the points page (5; the digit under the cursor and what is to be paid). Its names are
+   the game's text files; the plates are pictures. */
+typedef struct {
+    char unk0[0x20];
+    uint32_t GAME_PTR text[3]; /* 0x20: character names, form names, item names */
+    char unk2C[0x22C - 0x2C];
+    int flags;       /* 0x22C: 4 = started */
+    int cur[11];     /* 0x230: [1] plate, [2] item set, [3] slot, [5] digit, [8] action */
+    int leaveTimer;  /* 0x25C */
+    int state;       /* 0x260 */
+    int faceState;   /* 0x264 */
+    int listSide;    /* 0x268 */
+    int helpItem;    /* 0x26C */
+    int zp;          /* 0x270 */
+    int set;         /* 0x274 */
+    int lastTab;     /* 0x278 */
+    int curItem;     /* 0x27C */
+    int rowsUsed;    /* 0x280 */
+    int dialogState; /* 0x284: 0 closed */
+    char unk288[0x2A0 - 0x288];
+    int col, row;    /* 0x2A0: the cursor on the character grid (cell = col + row * 7) */
+    char unk2A8[0x30C - 0x2A8];
+    int chara;       /* 0x30C: the character under the cursor */
+    char unk310[0x1A60 - 0x310];
+    int capacity;    /* 0x1A60: item slots of the character */
+    int fits;        /* 0x1A64 */
+    int kind;        /* 0x1A68 */
+    int exp;         /* 0x1A6C */
+    int nextExp;     /* 0x1A70 */
+    int expLeft;     /* 0x1A74: points to the next level */
+    char unk1A78[0x1A98 - 0x1A78];
+    int listCur[4];  /* 0x1A98 */
+    int listTab;     /* 0x1AA8 */
+    int listRows;    /* 0x1AAC */
+    float listRowsF; /* 0x1AB0 */
+    int listEdge;    /* 0x1AB4 */
+    int listCount[4]; /* 0x1AB8 */
+    int listIds[4][350]; /* 0x1AC8 */
+} A11yEvoZ;
+LAYOUT_ASSERT(offsetof(A11yEvoZ, text) == 0x20 && offsetof(A11yEvoZ, flags) == 0x22C && offsetof(A11yEvoZ, state) == 0x260 &&
+                  offsetof(A11yEvoZ, dialogState) == 0x284 && offsetof(A11yEvoZ, col) == 0x2A0 &&
+                  offsetof(A11yEvoZ, chara) == 0x30C && offsetof(A11yEvoZ, capacity) == 0x1A60 &&
+                  offsetof(A11yEvoZ, expLeft) == 0x1A74 && offsetof(A11yEvoZ, listCur) == 0x1A98 &&
+                  offsetof(A11yEvoZ, listCount) == 0x1AB8 && offsetof(A11yEvoZ, listIds) == 0x1AC8, "EvoZ");
+extern A11yEvoZ GAME_PTR gEvoZ; /* NULL outside the screen */
+#define EVOZ_STARTED 4
+#define EVOZ_ST_GRID 0
+#define EVOZ_ST_MENU 1
+#define EVOZ_ST_SLOTS 3
+#define EVOZ_ST_PASSWORD 4
+#define EVOZ_ST_ZP 5
+#define EVOZ_ST_LEVEL_UP 7
+#define EVOZ_ST_HELP 9
+#define EVOZ_ST_LIST 10
+#define EVOZ_SLOTS 8
+static const char *const kEvoZMenu[3] = {"Equip Item", "Password", "Distribute Z Points"};
+static const char *const kEvoZActions[4] = {"Change item", "Item details", "Remove item", "Remove every item"};
+
+/* The customising data of a grid cell in the save (include/menu/menu_v.h, VSaveCustom): 0x38 bytes from 0x1808, the
+   three sets of eight items (1-based, 0 empty), then the experience, then the ability limit's level. */
+static int evoz_custom_level(int cell) {
+    const unsigned char GAME_PTR save = (const unsigned char GAME_PTR)gSaveData;
+
+    if (save == NULL || cell < 0 || cell >= 97) {
+        return 0;
+    }
+    return *(const uint16_t GAME_PTR)(save + 0x1808 + cell * 0x38 + 0x34);
+}
+
+static int evoz_slot_item(int cell, int set, int slot) {
+    const unsigned char GAME_PTR save = (const unsigned char GAME_PTR)gSaveData;
+
+    if (save == NULL || cell < 0 || cell >= 97 || set < 0 || set > 2 || slot < 0 || slot >= EVOZ_SLOTS) {
+        return 0;
+    }
+    return *(const uint16_t GAME_PTR)(save + 0x1808 + cell * 0x38 + (set * EVOZ_SLOTS + slot) * 2);
+}
+
+static void evo_custom(void) {
+    static int open, state, chara, plate, set, slot, action, tab, cur, zp, digit;
+    A11yEvoZ GAME_PTR e = gEvoZ;
+    char text[A11Y_TEXT], name[256];
+    int cell, id, len, entered;
+
+    if (e == NULL) {
+        open = 0;
+        return;
+    }
+    if (!(e->flags & EVOZ_STARTED) || e->dialogState != 0 || gSaveData == NULL ||
+        (gDialog != NULL && (gDialog->flags & DIALOG_FLAG_OPEN))) {
+        return; /* (a question: the dialog's reader says it) */
+    }
+    if (!open) {
+        heading(tr("Character Customize"));
+        open = 1;
+        state = chara = plate = set = slot = action = tab = cur = zp = digit = -1;
+    }
+    cell = e->col + e->row * 7;
+    entered = e->state != state;
+    switch (e->state) {
+    case EVOZ_ST_GRID:
+        if (e->chara >= 0 && (entered || e->chara != chara)) {
+            chara_name(name, sizeof(name), e->text[0], e->text[1], e->chara);
+            snprintf(text, sizeof(text), tr("%s, ability limit %d, %d item slots"), name, evoz_custom_level(cell),
+                     e->capacity);
+            PortA11y_Say(text, follow());
+            chara = e->chara;
+        }
+        break;
+    case EVOZ_ST_MENU:
+        if (e->cur[1] >= 0 && e->cur[1] < 3 && (entered || e->cur[1] != plate)) {
+            snprintf(text, sizeof(text), "%s", tr(kEvoZMenu[e->cur[1]]));
+            add_position(text, sizeof(text), e->cur[1], 3);
+            PortA11y_Say(text, follow());
+            plate = e->cur[1];
+        } else if (e->cur[2] >= 0 && e->cur[2] < 3 && e->cur[2] != set) {
+            snprintf(text, sizeof(text), tr("Item set %d"), e->cur[2] + 1);
+            PortA11y_Say(text, follow());
+        }
+        set = e->cur[2];
+        break;
+    case EVOZ_ST_SLOTS:
+        if (e->cur[3] >= 0 && e->cur[3] < EVOZ_SLOTS && e->cur[8] >= 0 && e->cur[8] < 4 &&
+            (entered || e->cur[3] != slot || e->cur[8] != action)) {
+            len = 0;
+            text[0] = '\0';
+            if (entered || e->cur[3] != slot) {
+                id = evoz_slot_item(cell, e->set, e->cur[3]);
+                if (id <= 0 || text_line(name, sizeof(name), e->text[2], id - 1) == 0) {
+                    snprintf(name, sizeof(name), "%s", tr("Empty slot"));
+                }
+                len = snprintf(text, sizeof(text), tr("Slot %d of %d: %s. "), e->cur[3] + 1, EVOZ_SLOTS, name);
+            }
+            snprintf(text + len, sizeof(text) - len, "%s", tr(kEvoZActions[e->cur[8]]));
+            PortA11y_Say(text, follow());
+            slot = e->cur[3];
+            action = e->cur[8];
+        }
+        break;
+    case EVOZ_ST_LIST:
+        if (e->listTab >= 0 && e->listTab < 4 && (entered || e->listTab != tab || e->listCur[e->listTab] != cur)) {
+            int count = e->listCount[e->listTab], idx = e->listCur[e->listTab];
+
+            text[0] = '\0';
+            if (entered || e->listTab != tab) {
+                snprintf(text, sizeof(text), tr("Tab %d of %d%s. "), e->listTab + 1, 4, e->listTab == 0 ? tr(", all") : "");
+            }
+            len = (int)strlen(text);
+            if (count <= 0 || idx < 0 || idx >= count || idx >= 350) {
+                snprintf(text + len, sizeof(text) - len, "%s", tr("No items"));
+            } else {
+                id = e->listIds[e->listTab][idx];
+                if (id < 0 || text_line(name, sizeof(name), e->text[2], id) == 0) {
+                    snprintf(name, sizeof(name), tr("Item %d"), id + 1);
+                }
+                snprintf(text + len, sizeof(text) - len, "%s", name);
+                add_position(text, sizeof(text), idx, count);
+            }
+            PortA11y_Say(text, follow());
+            tab = e->listTab;
+            cur = e->listCur[e->listTab];
+        }
+        break;
+    case EVOZ_ST_HELP:
+        if (entered) {
+            item_help(e->helpItem);
+        }
+        break;
+    case EVOZ_ST_PASSWORD:
+        if (entered) {
+            PortA11y_Say(tr("Password"), follow());
+        }
+        break;
+    case EVOZ_ST_ZP:
+        if (entered || e->zp != zp) {
+            snprintf(text, sizeof(text), tr("%d Z points, %d needed for the next level, you have %d"), e->zp, e->expLeft,
+                     gSaveData->money);
+            PortA11y_Say(text, follow());
+            zp = e->zp;
+        } else if (e->cur[5] != digit) {
+            snprintf(text, sizeof(text), tr("Digit %d"), e->cur[5] + 1);
+            PortA11y_Say(text, follow());
+        }
+        digit = e->cur[5];
+        break;
+    case EVOZ_ST_LEVEL_UP:
+        if (entered) {
+            snprintf(text, sizeof(text), tr("Ability limit up. It is now %d"), evoz_custom_level(cell));
+            PortA11y_Say(text, follow());
+        }
+        break;
+    }
+    if (e->state != EVOZ_ST_ZP) {
+        zp = digit = -1;
+    }
+    state = e->state;
+}
+
 /* Screens with no reader of their own, by mode (docs/systems/menu_overlay.md): the main menu's name for the first
    screen of a mode (item), or a short description. "Not read yet" where a choice is made that is not read. */
 #define MODE_TEAM_PICK 15 /* a team (UbTeamSel, not read yet) or one fighter (SoloSel, solo_select) */
@@ -4048,7 +4254,7 @@ static int own_screen(void) {
     if (gSoloSel != NULL || gEntrySel != NULL || gUbMenu != NULL || gMisSel != NULL || gTourMenu != NULL ||
         gDiscFusion != NULL || gTrain != NULL || gSurvSel != NULL || gSimTop != NULL ||
         gBracket != NULL || gTeamSel != NULL || gReplayMenu != NULL ||
-        gCharRef != NULL || gShop != NULL || gPortEvoTop != NULL || gPortDcMenu != NULL || gPortDcList != NULL || gPortDcPass != NULL || ub_rank_list() != NULL) {
+        gCharRef != NULL || gShop != NULL || gPortEvoTop != NULL || gEvoZ != NULL || gPortDcMenu != NULL || gPortDcList != NULL || gPortDcPass != NULL || ub_rank_list() != NULL) {
         return 1;
     }
     m = gProgress->mode;
@@ -4431,6 +4637,7 @@ extern A11yCam GAME_PTR gBtlCam; /* NULL outside a battle */
 #define RADAR_PITCH 440.0f /* Hz at the same height; an octave up for 40 metres above, an octave down for 40 below */
 
 static int sRadar;      /* bt3_settings.txt a11y_radar, and the radar's key */
+static int sPromptCue = 1; /* bt3_settings.txt a11y_prompt */
 static int sRadarSide;  /* 0: the radar follows player 1, 1: player 2 */
 static int sRadarFlip;  /* bt3_settings.txt a11y_radar_flip: 1 swaps left and right, 2 ahead and behind */
 
@@ -4570,37 +4777,35 @@ static void fight_radar(void) {
 }
 
 /* Once per blank (plat_stub.c: Port_VBlank). */
-/* include/battle/hud_e.h: HudPrompt (gHudPrompt), the button prompt of each side: the game asks for one button
-   (HudPrompt_SetButton) when it wants a press, e.g. the one that gets a fighter out of the way of a technique
-   thrown at it. btnState[side] is 0 / -1 while off; kind[side] is the button's icon (0..11), 12 the animated
-   picture of a mash, 13 none. */
-typedef struct {
-    char unk0[0x18];
-    int btnState[2]; /* 0x18 */
-    char unk20[0xC0 - 0x20];
-    int kind[2]; /* 0xC0 */
-} A11yPrompt;
-LAYOUT_ASSERT(offsetof(A11yPrompt, btnState) == 0x18 && offsetof(A11yPrompt, kind) == 0xC0, "HudPrompt");
-extern A11yPrompt GAME_PTR gHudPrompt;
-static int sPromptCue = 1; /* bt3_settings.txt a11y_prompt */
+/* A technique of the rival's is coming (a11y_prompt): two quick tones, high then higher, in the middle, when the rival
+   starts a Blast 2, an Ultimate Blast or a rush technique at the followed side (a11y_radar_side). It is the game's own
+   flag 0xAF (CHR_FOE_TECHNIQUE, set on a fighter while the other one's action is 0x105..0x132, btl_char_flag_opp.c):
+   the time to hold Circle (guard) and dodge, or to guard just before the hit. The same tone as the radar's, so it
+   follows a11y_radar_volume. A plain ki blast or a melee hit is not one of these. For the three special techniques
+   (L2 + Triangle, L2 + up + Triangle, L2 + down + Triangle: classes 2, 3 and 4 of the rival's action, the ids from
+   0x105 in threes). */
+extern int BtlCharApi_GetAction(int objId);
 
-/* Two quick high tones, in the middle, when a button prompt appears on the followed side (a11y_radar_side), the
-   moment the game asks for the press: the same tone as the radar's, so it follows a11y_radar_volume. */
+static int rival_special(void) {
+    int id = BtlCharApi_GetAction(sRadarSide ^ 1);
+
+    return id >= 0x105 && id < 0x13C;
+}
+
 static void fight_prompt(void) {
     static int was;
-    A11yPrompt GAME_PTR h = gHudPrompt;
-    int k, on;
+    void GAME_PTR chr;
+    int on;
 
-    if (!sPromptCue || h == NULL || !in_battle()) {
+    if (!sPromptCue || !fighting() || (chr = BtlChar_FindBySide(sRadarSide)) == NULL) {
         was = 0;
         return;
     }
-    k = h->kind[sRadarSide];
-    on = h->btnState[sRadarSide] > 0 && k >= 0 && k <= 11;
+    on = BtlChar_TestFlag(chr, CHR_FOE_TECHNIQUE) != 0 && rival_special();
     if (on && !was) {
-        PortA11y_Ping(0.0f, 1.0f, 1500.0f, 0);
-        PortA11y_Ping(0.0f, 1.0f, 1900.0f, 0);
-        PortA11y_Note("button prompt");
+        PortA11y_Ping(0.0f, 1.0f, 1300.0f, 0);
+        PortA11y_Ping(0.0f, 1.0f, 1800.0f, 0);
+        PortA11y_Note("the rival starts a special technique");
     }
     was = on;
 }
@@ -4652,6 +4857,7 @@ void PortA11y_GameTick(void) {
     ub_team_select();
     ub_rank();
     evo_top();
+    evo_custom();
     dc_menu();
     dc_list();
     dc_pass();
