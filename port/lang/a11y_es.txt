@@ -1529,3 +1529,7 @@ ddd3d33a62c45a32	Ya lo tienes
 dde791fa13896c85	Ya lo tienes, no puedes pedirlo
 # Not available
 322e34cfcba47155	No disponible
+# Logo %d of %d
+37a4f82c0dc30531	Logotipo %d de %d
+# Copyright notice
+e8b531da7f8d06aa	Aviso de derechos de autor
