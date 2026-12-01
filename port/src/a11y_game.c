@@ -537,6 +537,26 @@ static void dialog(void) {
     }
 }
 
+/* The boot screens, which are pictures: the six logos and the copyright page that comes before the title (the game
+   keeps which one in gPortBootScreen: src/menu/menu_i_c.c). Said once each, in order. */
+extern int gPortBootScreen;
+static void boot_screens(void) {
+    static int last;
+    char text[A11Y_TEXT];
+    int now = gPortBootScreen;
+
+    if (now == last) {
+        return;
+    }
+    last = now;
+    if (now >= 1 && now <= 6) {
+        snprintf(text, sizeof(text), tr("Logo %d of %d"), now, 6);
+        PortA11y_Say(text, A11Y_INTERRUPT);
+    } else if (now == 10) {
+        PortA11y_Say(tr("Copyright notice"), A11Y_INTERRUPT);
+    }
+}
+
 /* The title: "press start", then "New Game" / "Continue". */
 static void title(void) {
     static int state = -1, cursor = -1;
@@ -934,6 +954,22 @@ static const char *hist_level(int level) {
     return level >= 0 && level < HIST_LEVELS ? tr(kHistLevels[level]) : "";
 }
 
+/* The English names of the sagas and of their episodes (pictures in the game): said when no line of the language's file
+   has the name. Tenkaichi 3's episode lists, in the order of the game (kHistEpisodes). */
+static const struct {
+    const char *saga;
+    const char *episode[16];
+} kHistNames[HIST_SAGAS] = {
+    {"Saiyan Saga", {"Common Enemy", "Goku's Quiet Rage", "Ultimate Decisive Battle"}},
+    {"Frieza Saga", {"Super Saiyan?!", "Frieza's Ultimate Transformation!", "Defeat Frieza!", "Legendary Super Saiyan"}},
+    {"Android Saga", {"Enraged Android", "Vegeta's Curiosity", "Perfect Body", "Cell Games Begin", "Gohan Explodes!", "Final Battle", "Future Peace"}},
+    {"Majin Buu Saga", {"Destined Battle: Goku vs. Vegeta", "Farewell to the Proud Warrior", "Final Fusion", "Battle for the Universe", "Conclusion"}},
+    {"Special Saga", {"Alone for the Final Battle", "Strongest in the World", "Final Battle For Earth", "Super Saiyan Goku", "Destroy the Makyo Star", "Strongest Vs. Strongest", "Clash of the Ultimate Warriors", "Ultimate Battle! Three Super Saiyans", "Legendary Super Saiyan", "Blaze! Ultimate Burning Battle", "Galactic Crisis", "I Will Protect the Earth!", "Dangerous Duo! The Ultimate Warrior Doesn't Sleep", "Innocent Monster", "Fusion Reborn! Goku and Vegeta", "Dragon Fist Explosion! If Goku Doesn't, Who Will?"}},
+    {"Dragon Ball GT Saga", {"Immortal Monster", "Ultimate Android", "Solar Warrior 6000 Degrees of Power!", "Ultimate Super Gogeta", "A Miracle Saves The Day!"}},
+    {"Dragon Ball Saga", {"Ceiling Vs. Ground", "Battle in Korin Tower", "Goku Strikes Back", "Penguin Village"}},
+    {"What If Saga", {"Dream Match: Goku Vs. Arale", "Affectionate Android", "Galaxy Battle", "Unexpected Help"}},
+};
+
 /* The name of a saga (episode 0) or of one of its episodes: the line "Saga 3" or "Saga 3, episode 2" as a11y_<code>_own.txt
    says it (the names are pictures in the game, not text: port/tools/a11y_names.py makes those lines from a list of names),
    or NULL when the file has none (PortA11y_Tr gives the key itself back then). */
@@ -947,7 +983,18 @@ static const char *story_name(int saga, int episode) {
         snprintf(key, sizeof(key), "Saga %d", saga);
     }
     name = PortA11y_Tr(key);
-    return name != NULL && name != key && name[0] != '\0' ? name : NULL;
+    if (name != NULL && name != key && name[0] != '\0') {
+        return name;
+    }
+    if (saga >= 1 && saga <= HIST_SAGAS) { /* (no line of the language's file: the English name) */
+        if (episode == 0) {
+            return kHistNames[saga - 1].saga;
+        }
+        if (episode >= 1 && episode <= kHistEpisodes[saga - 1]) {
+            return kHistNames[saga - 1].episode[episode - 1];
+        }
+    }
+    return NULL;
 }
 
 static void hist_select(void) {
@@ -3552,15 +3599,27 @@ static int shen_owned(int kind, int id) {
 
 static void msg_window(void) {
     static uint16_t GAME_PTR shown;
-    static int first, done;
+    static int first, done, crState = -1;
+    int cr;
     A11yMsgWin GAME_PTR w = gMsgWin;
     uint16_t GAME_PTR str = w != NULL && w->text != NULL ? w->str : NULL;
     char text[A11Y_TEXT];
 
+    cr = gCharRef != NULL ? gCharRef->state : -1;
+    if (cr != crState) { /* (the comment's first line can be the very text the page's menu was drawing) */
+        if (cr == CHARREF_ST_COMMENT) {
+            shown = NULL;
+        }
+        crState = cr;
+    }
     if (str != shown) {
         shown = str;
         first = sBlank;
         done = 0;
+        return;
+    }
+    if (gPortShen != NULL && !(gPortShen->flags & SHEN_FLAG_GREETED)) {
+        first = sBlank; /* (the window's text is set while the dragon is still being summoned: wait for its voice) */
         return;
     }
     if (done || shown == NULL || sBlank - first < TEXT_STABLE) {
@@ -3573,8 +3632,8 @@ static void msg_window(void) {
     if (shown[0] != 0xFEFF) {
         return;
     }
-    if (gCharRef != NULL) {
-        PortA11y_Note("message window in the character reference: not said (the guide's lines and the voice samples)");
+    if (gCharRef != NULL && gCharRef->state >= CHARREF_ST_DETAILS && gCharRef->state != CHARREF_ST_COMMENT) {
+        PortA11y_Note("message window in the character reference: not said (the page's menu and the voice sample draw the last comment's line again)");
     } else if (subtitle(first) && !sSubtitles) {
         PortA11y_Note("message window: a voice says it");
     } else if (PortA11y_Utf8(text, sizeof(text), (const uint16_t *)shown) > 0) {
@@ -4788,7 +4847,6 @@ extern A11yCam GAME_PTR gBtlCam; /* NULL outside a battle */
 #define RADAR_PITCH 440.0f /* Hz at the same height; an octave up for 40 metres above, an octave down for 40 below */
 
 static int sRadar;      /* bt3_settings.txt a11y_radar, and the radar's key */
-static int sPromptCue = 1; /* bt3_settings.txt a11y_prompt */
 static int sRadarSide;  /* 0: the radar follows player 1, 1: player 2 */
 static int sRadarFlip;  /* bt3_settings.txt a11y_radar_flip: 1 swaps left and right, 2 ahead and behind */
 
@@ -4928,39 +4986,6 @@ static void fight_radar(void) {
 }
 
 /* Once per blank (plat_stub.c: Port_VBlank). */
-/* A technique of the rival's is coming (a11y_prompt): two quick tones, high then higher, in the middle, when the rival
-   starts a Blast 2, an Ultimate Blast or a rush technique at the followed side (a11y_radar_side). It is the game's own
-   flag 0xAF (CHR_FOE_TECHNIQUE, set on a fighter while the other one's action is 0x105..0x132, btl_char_flag_opp.c):
-   the time to hold Circle (guard) and dodge, or to guard just before the hit. The same tone as the radar's, so it
-   follows a11y_radar_volume. A plain ki blast or a melee hit is not one of these. For the three special techniques
-   (L2 + Triangle, L2 + up + Triangle, L2 + down + Triangle: classes 2, 3 and 4 of the rival's action, the ids from
-   0x105 in threes). */
-extern int BtlCharApi_GetAction(int objId);
-
-static int rival_special(void) {
-    int id = BtlCharApi_GetAction(sRadarSide ^ 1);
-
-    return id >= 0x105 && id < 0x13C;
-}
-
-static void fight_prompt(void) {
-    static int was;
-    void GAME_PTR chr;
-    int on;
-
-    if (!sPromptCue || !fighting() || (chr = BtlChar_FindBySide(sRadarSide)) == NULL) {
-        was = 0;
-        return;
-    }
-    on = BtlChar_TestFlag(chr, CHR_FOE_TECHNIQUE) != 0 && rival_special();
-    if (on && !was) {
-        PortA11y_Ping(0.0f, 1.0f, 1300.0f, 0);
-        PortA11y_Ping(0.0f, 1.0f, 1800.0f, 0);
-        PortA11y_Note("the rival starts a special technique");
-    }
-    was = on;
-}
-
 void PortA11y_GameTick(void) {
     int v;
 
@@ -4978,7 +5003,6 @@ void PortA11y_GameTick(void) {
         sAlerts = Port_Setting("a11y_alerts", 3) & 3;
         sSubtitles = Port_Setting("a11y_subtitles", 1) != 0;
         sRadar = Port_Setting("a11y_radar", 0) != 0;
-        sPromptCue = Port_Setting("a11y_prompt", 1) != 0;
         sRadarSide = Port_Setting("a11y_radar_side", 1) == 2;
         sRadarFlip = Port_Setting("a11y_radar_flip", 0);
     }
@@ -5010,6 +5034,7 @@ void PortA11y_GameTick(void) {
     evo_top();
     evo_custom();
     shen_menu();
+    boot_screens();
     dc_menu();
     dc_list();
     dc_pass();
@@ -5024,5 +5049,4 @@ void PortA11y_GameTick(void) {
     fight_cues();
     fight_alerts();
     fight_radar();
-    fight_prompt();
 }
