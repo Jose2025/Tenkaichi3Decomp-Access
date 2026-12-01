@@ -3231,7 +3231,7 @@ They only read the game's state, like the rest of it: nothing is written, no ran
   texts they draw from `a11y_<code>.txt` (`retr` in `gs/ui_a11y.cpp`, whole texts: the explanations too, as one line each in the file); a text with a number or a name put into it is said as drawn.
   Not run in the real game.
   **Shenron's wish screen** (mode 70, `shen_menu`, through `gPortShen`) says each wish of the list with its place and, in the
-  confirmation, the wish and yes, details or no. The dragon's lines are said with its voice (they wait for it, up to three
+  confirmation, the wish and yes, no or details (the third plate; `ShenCfm_Update` opens the details on cursor 2). The dragon's lines are said with its voice (they wait for it, up to three
   seconds), and the Character Reference's guide lines and voice samples are not said (its profiles are read by `char_ref`;
   the window's text is said in the intro, the list and Chi-Chi's comment, and not in the page's menu, the voice sample
   and the rest, where the game draws the last comment's line again, which read it twice or at the wrong moment).
@@ -3241,6 +3241,10 @@ They only read the game's state, like the rest of it: nothing is written, no ran
   confirmation (which the game dims and only buzzes); "details" of a wish that is not an item says "Not available".
   The dragon's line is held back until the greeting has been started (`SHEN_FLAG_GREETED`): its text is set while the
   dragon is still being summoned, well before its voice.
+  The item details page of a wish (the third plate) is said when it opens (`item_help`, the name and the description from
+  `gItemHelp`).
+  **Disc Fusion** (`disc_fusion`) says the guide's line itself, from the screen's text (line `voiceLine` of section 10),
+  when the line changes and a11y_subtitles is on, and `msg_window` leaves that screen's window alone then.
   Not run in the real game.
 
   **The boot screens** (`boot_screens`, through `gPortBootScreen`, set by `Logo_ShowAll` and `Title_Run`) are pictures,
