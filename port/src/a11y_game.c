@@ -3520,7 +3520,7 @@ extern A11yShen GAME_PTR gPortShen; /* NULL outside the wish screen */
 #define SHEN_ST_CONFIRM 1
 typedef struct {
     char unk0[0x44];
-    int cursor; /* 0x44: 0 yes, 1 details, 2 no */
+    int cursor; /* 0x44: 0 yes, 1 no, 2 details (ShenCfm_Update; late_a.h says details and no the other way round) */
     int detail; /* 0x48: the item details page is shown */
     int kind;   /* 0x4C */
     int id;     /* 0x50 */
@@ -4278,7 +4278,8 @@ static void evo_custom(void) {
     state = e->state;
 }
 
-static const char *const kShenCfm[3] = {"Yes", "Details", "No"};
+/* (ShenCfm_Update: cursor 0 answers yes, 1 no, and 2 opens the details; the header's comment has the last two swapped) */
+static const char *const kShenCfm[3] = {"Yes", "No", "Details"};
 
 /* One wish of the list: row `n` from the first (the nodes are linked in a circle). The name is the game's line
    `no` of the rows' text, +4 for the dragon that grants three wishes, +11 for the third one. */
@@ -4344,7 +4345,7 @@ static void shen_menu(void) {
         snprintf(text + strlen(text), sizeof(text) - strlen(text), "%s", tr(kShenCfm[gShenCfm->cursor]));
         if (gShenCfm->cursor == 0 && shen_owned(gShenCfm->kind, gShenCfm->id)) {
             snprintf(text + strlen(text), sizeof(text) - strlen(text), ". %s", tr("You already have this, you cannot wish for it"));
-        } else if (gShenCfm->cursor == 1 && !gShenCfm->hasDetail) {
+        } else if (gShenCfm->cursor == 2 && !gShenCfm->hasDetail) {
             snprintf(text + strlen(text), sizeof(text) - strlen(text), ". %s", tr("Not available"));
         }
         add_position(text, sizeof(text), gShenCfm->cursor, 3);
