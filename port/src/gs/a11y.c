@@ -24,7 +24,6 @@
  *                                       where the rival is (PortA11y_Ping); a11y_radar=1 has it on from the start
  *                     a11y_radar_side   the player the radar follows, 1 or 2 (default 1)
  *                     a11y_radar_volume the radar's tone, in percent: default 50, 0 turns it off
- *                     a11y_prompt=0     turns off the two tones when the rival starts a special technique (L2 + Triangle, up or down)
  *                                       technique (not the Ultimate or a rush) at the followed side (a11y_radar_side; the volume is a11y_radar_volume)
  *                     a11y_radar_flip   1 swaps left and right, 2 ahead and behind: for a camera whose axes are the
  *                                       other way round than a11y_game.c assumes (add them: 3 swaps both)
