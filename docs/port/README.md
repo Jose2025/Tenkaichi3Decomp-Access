@@ -3092,7 +3092,6 @@ Settings (`bt3_settings.txt`; none of them in the settings window):
 | `a11y_key_foe1`, `a11y_key_foe2` | the keys that say where the rival is from player 1's and player 2's side: how far, in which direction, how high (default F5, F6) |
 | `a11y_key_radar`, `a11y_radar` | the key that switches the radar on and off (default F7), and whether it starts on (default 0) |
 | `a11y_radar_side`, `a11y_radar_volume` | the player the radar follows, 1 or 2 (default 1); the tone's volume, percent (default 50; 0: none) |
-| `a11y_prompt` | Two quick tones (high, then higher) when the rival starts a special technique (L2 + Triangle, L2 + up + Triangle or L2 + down + Triangle: Blast 1, Blast 2 or the Ultimate; not the rush techniques) at the player followed by the radar (`a11y_radar_side`): the time to guard with Circle and dodge. It follows the game's own flag for that (set while the other fighter's action is 0x105..0x132) and the volume of `a11y_radar_volume`. A plain ki blast or a melee hit is not one of them. 0 turns it off. Not run in the real game. |
 | `a11y_radar_flip` | 1 swaps left and right, 2 ahead and behind, 3 both: for a camera whose axes are the other way round than assumed (see below) |
 | `a11y_menu_voices`, `a11y_fight_voices` | the game's two voice channels, percent of their own volume, in the menus (default 50, so the reader is heard over the guides) and in a battle (default: the same) |
 | `a11y_lang="pt"` | the language, a code of two or three letters (default: the system's) |
@@ -3233,12 +3232,26 @@ They only read the game's state, like the rest of it: nothing is written, no ran
   Not run in the real game.
   **Shenron's wish screen** (mode 70, `shen_menu`, through `gPortShen`) says each wish of the list with its place and, in the
   confirmation, the wish and yes, details or no. The dragon's lines are said with its voice (they wait for it, up to three
-  seconds), and the Character Reference's guide lines and voice samples are not said (its profiles are read by `char_ref`).
+  seconds), and the Character Reference's guide lines and voice samples are not said (its profiles are read by `char_ref`;
+  the window's text is said in the intro, the list and Chi-Chi's comment, and not in the page's menu, the voice sample
+  and the rest, where the game draws the last comment's line again, which read it twice or at the wrong moment).
   The dragon's lines are said once, by `msg_window`: the whole wish screen is an own screen, so the text reader that
   would say the same subtitle a second time skips it. A wish the save already has
   (`shen_owned`, the same test as `ShenCfm_IsOwned`) is said with "You already have this" in the list, and on "yes" in the
   confirmation (which the game dims and only buzzes); "details" of a wish that is not an item says "Not available".
+  The dragon's line is held back until the greeting has been started (`SHEN_FLAG_GREETED`): its text is set while the
+  dragon is still being summoned, well before its voice.
   Not run in the real game.
+
+  **The boot screens** (`boot_screens`, through `gPortBootScreen`, set by `Logo_ShowAll` and `Title_Run`) are pictures,
+  so the reader only says "Logo n of 6" for each of the six logos and "Copyright notice" for the page before the title.
+  Not run in the real game.
+
+**French, German and Italian.** `port/lang/a11y_fr.txt`, `a11y_de.txt` and `a11y_it.txt` have the reader's short labels and
+messages (the menus, the Evolution Z and Shenron lines, the boot screens, the online messages and the one-sentence
+settings explanations, and the long ones); the eight saga names and the 48 episode names are translated (from the English list,
+in the game's order, 3, 4, 7, 5, 16, 5, 4, 4 episodes; English says that list's names, kept in `kHistNames`), and the
+rest of the lines of the game are the disc's own. Written without a speaker of those languages to read them.
 
 **Not run.** This was written and checked without the game's build or a screen reader: the changed files pass a
 syntax check with gcc (64-bit pointers), the new structures' offsets were checked with 4-byte pointers, and the
